@@ -1,0 +1,145 @@
+{
+  "schemaVersion": "1.0",
+  "meta": {
+    "id": "sample-core-web-cs",
+    "title": "Nền tảng Khoa học Máy tính & Web (Đủ 10 thể loại v1.0)",
+    "description": "Bộ đề mẫu chuẩn v1.0 bao phủ đầy đủ 10 thể loại câu hỏi (4 cốt lõi + 6 mở rộng), tích hợp Markdown, công thức toán KaTeX và Code Block.",
+    "subject": "Khoa học Máy tính",
+    "tags": ["HTTP", "Thuật toán", "JavaScript", "Cơ sở dữ liệu", "Toán học"],
+    "defaultTimeLimitSec": 900,
+    "shuffleQuestions": false
+  },
+  "questions": [
+    {
+      "id": "q1",
+      "type": "single_choice",
+      "difficulty": "easy",
+      "tags": ["HTTP"],
+      "prompt": "Mã trạng thái HTTP nào biểu thị **tài nguyên yêu cầu không tồn tại** trên máy chủ?",
+      "options": [
+        { "id": "a", "text": "200 OK" },
+        { "id": "b", "text": "401 Unauthorized" },
+        { "id": "c", "text": "404 Not Found" },
+        { "id": "d", "text": "500 Internal Server Error" }
+      ],
+      "answer": "c",
+      "hint": "Nhóm mã 4xx biểu thị lỗi từ phía client; mã cần tìm rất quen thuộc khi gõ sai URL.",
+      "explanation": "`404 Not Found` cho biết máy chủ không tìm thấy tài nguyên tương ứng với đường dẫn được yêu cầu."
+    },
+    {
+      "id": "q2",
+      "type": "multi_choice",
+      "difficulty": "medium",
+      "tags": ["Thuật toán"],
+      "prompt": "Những thuật toán sắp xếp nào sau đây có độ phức tạp thời gian trung bình là $O(n \\log n)$?",
+      "options": [
+        { "id": "a", "text": "Merge Sort" },
+        { "id": "b", "text": "Bubble Sort" },
+        { "id": "c", "text": "Quick Sort" },
+        { "id": "d", "text": "Insertion Sort" }
+      ],
+      "answer": ["a", "c"],
+      "partialCredit": true,
+      "hint": "Loại trừ các thuật toán chỉ dùng 2 vòng lặp lồng nhau $O(n^2)$.",
+      "explanation": "Merge Sort luôn đạt $O(n \\log n)$, còn Quick Sort đạt $O(n \\log n)$ trung bình. Bubble Sort và Insertion Sort có độ phức tạp trung bình $O(n^2)$."
+    },
+    {
+      "id": "q3",
+      "type": "true_false",
+      "difficulty": "easy",
+      "tags": ["JavaScript"],
+      "prompt": "Trong JavaScript, đoạn mã sau chạy **không báo lỗi**:\n\n```js\nconst user = { name: 'An' };\nuser.name = 'Bình';\n```",
+      "answer": true,
+      "hint": "Phân biệt giữa việc gán lại tham chiếu (`binding`) và thay đổi thuộc tính bên trong object.",
+      "explanation": "Đúng. `const` chỉ cố định tham chiếu của biến tới ô nhớ; muốn khóa cả nội dung object cần dùng `Object.freeze()`."
+    },
+    {
+      "id": "q4",
+      "type": "fill_blank",
+      "difficulty": "medium",
+      "tags": ["Thuật toán"],
+      "prompt": "Thuật toán xáo trộn mảng đồng xác suất tại chỗ chuẩn là {{1}}, có độ phức tạp thời gian là {{2}}.",
+      "blanks": [
+        { "index": 1, "accepted": ["Fisher-Yates", "Fisher Yates", "Knuth shuffle"] },
+        { "index": 2, "accepted": ["O(n)", "O(N)"] }
+      ],
+      "hint": "Tên thuật toán gắn với hai nhà thống kê học; duyệt mảng đúng một lần từ cuối về đầu.",
+      "explanation": "Fisher-Yates duyệt ngược mảng 1 lượt với độ phức tạp $O(n)$ và đảm bảo mọi hoán vị có xác suất $\\frac{1}{n!}$."
+    },
+    {
+      "id": "q5",
+      "type": "matching",
+      "difficulty": "easy",
+      "tags": ["HTTP"],
+      "prompt": "Ghép mỗi giao thức mạng ở cột trái với **cổng (port) mặc định** tương ứng:",
+      "pairs": [
+        { "id": "p1", "left": "HTTP", "right": "80" },
+        { "id": "p2", "left": "HTTPS", "right": "443" },
+        { "id": "p3", "left": "SSH", "right": "22" }
+      ],
+      "hint": "HTTP thường chạy ở cổng 80, bản bảo mật TLS là 443.",
+      "explanation": "Cổng chuẩn theo IANA: HTTP = `80`, HTTPS = `443`, SSH = `22`."
+    },
+    {
+      "id": "q6",
+      "type": "ordering",
+      "difficulty": "medium",
+      "tags": ["HTTP"],
+      "prompt": "Sắp xếp đúng thứ tự 3 bước trong quá trình **bắt tay 3 bước (TCP 3-Way Handshake)**:",
+      "items": [
+        "Client gửi gói SYN tới Server",
+        "Server phản hồi gói SYN-ACK tới Client",
+        "Client gửi gói ACK xác nhận thiết lập kết nối"
+      ],
+      "hint": "Luôn bắt đầu bằng gói `SYN` từ phía Client.",
+      "explanation": "Thứ tự chuẩn của TCP 3-way handshake là `SYN` → `SYN-ACK` → `ACK`."
+    },
+    {
+      "id": "q7",
+      "type": "dropdown_cloze",
+      "difficulty": "easy",
+      "tags": ["Cơ sở dữ liệu"],
+      "prompt": "Trong kiến trúc Local-First, dữ liệu được ghi ngay vào {{1}} trên trình duyệt để đạt độ trễ 0ms, sau đó đồng bộ phần thay đổi mới nhất bằng cơ chế {{2}}.",
+      "blanks": [
+        { "index": 1, "options": ["IndexedDB", "Cookie", "DNS"], "answer": "IndexedDB" },
+        { "index": 2, "options": ["Delta Sync", "FTP", "Telnet"], "answer": "Delta Sync" }
+      ],
+      "hint": "Cơ sở dữ liệu bất đồng bộ tích hợp sẵn trong trình duyệt và kỹ thuật đồng bộ chỉ truyền phần mới thay đổi.",
+      "explanation": "IndexedDB lưu trữ bền vững cục bộ, còn Delta Sync chỉ đẩy/kéo các bản ghi có `updatedAt > lastSyncedAt`."
+    },
+    {
+      "id": "q8",
+      "type": "short_answer",
+      "difficulty": "medium",
+      "tags": ["Cơ sở dữ liệu"],
+      "prompt": "Vì sao hệ thống đồng bộ đa thiết bị nên dùng **xóa mềm (`deletedAt`)** thay vì xóa cứng ngay lập tức?",
+      "sampleAnswer": "Dùng xóa mềm (`deletedAt`) giúp giữ lại dấu vết xóa để các thiết bị khác khi online lại nhận được sự kiện xóa và ẩn bản ghi tương ứng.",
+      "requiredKeywords": ["deletedAt", "thiết bị"],
+      "gradingMode": "keyword",
+      "hint": "Hãy nhắc tới trường `deletedAt` và cách đồng bộ sang các `thiết bị` khác.",
+      "explanation": "Nếu xóa cứng bản ghi ở máy A, máy B đang offline sẽ không biết bản ghi đó từng bị xóa khi đồng bộ lại."
+    },
+    {
+      "id": "q9",
+      "type": "flashcard",
+      "difficulty": "easy",
+      "tags": ["Thuật toán"],
+      "prompt": "Độ phức tạp thời gian của thuật toán **Tìm kiếm nhị phân (Binary Search)** trên mảng đã sắp xếp kích thước $n$ là gì?",
+      "back": "$O(\\log n)$ — mỗi bước loại bỏ một nửa không gian tìm kiếm.",
+      "hint": "Mỗi lần so sánh phần tử giữa, số phần tử còn lại giảm đi một nửa.",
+      "explanation": "Sau $k$ bước kích thước mảng còn $n / 2^k = 1 \\Rightarrow k = \\log_2 n$."
+    },
+    {
+      "id": "q10",
+      "type": "numeric",
+      "difficulty": "easy",
+      "tags": ["Toán học"],
+      "prompt": "Tính diện tích hình tròn bán kính $r = 2\\text{ cm}$ theo công thức $S = \\pi r^2$ (làm tròn 2 chữ số thập phân, chấp nhận sai số $\\pm 0.05$):",
+      "answer": 12.57,
+      "tolerance": 0.05,
+      "unit": "cm²",
+      "hint": "Lấy $\\pi \\approx 3.1416$, nhân với $2^2 = 4$.",
+      "explanation": "$S = \\pi \\times 2^2 = 4\\pi \\approx 12.566 \\approx 12.57\\text{ cm}^2$."
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+/**
+ * Hệ thống Design Tokens chuẩn Education Teal & Amber (structure/03-frontend-design-and-ui.md)
+ * Hỗ trợ Light Mode (mặc định) và Dark Mode qua [data-theme="dark"] trên <html>.
+ */
+:root,
+[data-theme="light"] {
+  --color-primary: #0d9488;
+  --color-on-primary: #ffffff;
+  --color-secondary: #2dd4bf;
+  --color-accent: #d97706;
+  --color-on-accent: #ffffff;
+  --color-background: #f0fdfa;
+  --color-foreground: #134e4a;
+  --color-card: #ffffff;
+  --color-muted: #e8f1f4;
+  --color-muted-foreground: #475569;
+  --color-border: #99f6e4;
+  --color-success: #16a34a;
+  --color-destructive: #dc2626;
+}
+
+[data-theme="dark"] {
+  --color-primary: #14b8a6;
+  --color-on-primary: #042f2e;
+  --color-secondary: #0d9488;
+  --color-accent: #f59e0b;
+  --color-on-accent: #1c1917;
+  --color-background: #091517;
+  --color-foreground: #e6fffa;
+  --color-card: #0f2326;
+  --color-muted: #162e32;
+  --color-muted-foreground: #94a3b8;
+  --color-border: #1e3a3f;
+  --color-success: #22c55e;
+  --color-destructive: #ef4444;
+}
+
+@theme inline {
+  --color-primary: var(--color-primary);
+  --color-on-primary: var(--color-on-primary);
+  --color-secondary: var(--color-secondary);
+  --color-accent: var(--color-accent);
+  --color-on-accent: var(--color-on-accent);
+  --color-background: var(--color-background);
+  --color-foreground: var(--color-foreground);
+  --color-card: var(--color-card);
+  --color-muted: var(--color-muted);
+  --color-muted-foreground: var(--color-muted-foreground);
+  --color-border: var(--color-border);
+  --color-success: var(--color-success);
+  --color-destructive: var(--color-destructive);
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+html,
+body {
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-heading);
+}
+
+/* Sakuga tactile squash & stretch spring feel on interactive controls */
+.sakuga-press {
+  transition:
+    transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.sakuga-press:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.sakuga-press:active:not(:disabled) {
+  transform: scaleX(1.04) scaleY(0.93);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
