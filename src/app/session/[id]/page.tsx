@@ -419,7 +419,7 @@ function StudySessionView() {
 
         {/* Cột phải: Bản đồ câu hỏi khóa chiều cao + cuộn bên trong */}
         <Card className="flex flex-col overflow-hidden p-4 lg:h-full lg:min-h-0">
-          <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
+          <div className="min-h-0 flex-1 overflow-y-auto px-1 py-0.5">
             <QuestionMap
               questions={orderedQuestions}
               answers={session.answers}

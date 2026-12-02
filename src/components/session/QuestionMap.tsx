@@ -31,7 +31,7 @@ export function QuestionMap({ questions, answers, currentIndex, mode, onSelect }
         </span>
       </div>
 
-      <div className="grid grid-cols-5 gap-2 sm:grid-cols-6 lg:grid-cols-5">
+      <div className="grid grid-cols-5 gap-2 p-1 sm:grid-cols-6 lg:grid-cols-5">
         {questions.map((question, idx) => {
           const record = answerById.get(question.id);
           const isCurrent = idx === currentIndex;

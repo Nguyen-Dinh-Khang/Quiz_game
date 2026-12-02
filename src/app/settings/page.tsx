@@ -7,6 +7,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import { signIn, signOut } from "next-auth/react";
 import { CheckCircle2, Cloud, Download, Keyboard, LogIn, LogOut, RefreshCw, Settings, Sparkles, Upload } from "lucide-react";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { Badge } from "@/components/ui/Badge";
@@ -249,7 +250,7 @@ export default function SettingsPage() {
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={() => window.location.assign("/api/auth/signout")}
+                onClick={() => void signOut({ callbackUrl: "/settings" })}
               >
                 <LogOut className="h-4 w-4" />
                 Đăng xuất
@@ -264,7 +265,7 @@ export default function SettingsPage() {
             <Button
               variant="primary"
               size="sm"
-              onClick={() => window.location.assign("/api/auth/signin/google")}
+              onClick={() => void signIn("google", { callbackUrl: "/settings" })}
             >
               <LogIn className="h-4 w-4" />
               Đăng nhập bằng Google

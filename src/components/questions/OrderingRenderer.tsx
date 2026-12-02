@@ -64,7 +64,7 @@ export function OrderingRenderer({
                 <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border bg-card font-mono text-xs font-semibold text-muted-foreground">
                   {idx + 1}
                 </span>
-                <span className="text-sm font-medium text-foreground sm:text-base">{item}</span>
+                <RichContent content={item} inline className="text-sm font-medium text-foreground sm:text-base" />
               </div>
 
               <div className="flex shrink-0 items-center gap-1.5">
@@ -101,7 +101,14 @@ export function OrderingRenderer({
       {revealAnswer && (
         <div className="rounded-xl border border-border bg-muted/60 p-3.5 text-sm">
           <p className="mb-1 font-semibold text-foreground">Thứ tự đúng:</p>
-          <p className="text-muted-foreground">{question.items.join(" → ")}</p>
+          <p className="text-muted-foreground">
+            {question.items.map((item, idx) => (
+              <span key={`${item}-${idx}`}>
+                {idx > 0 ? " → " : ""}
+                <RichContent content={item} inline />
+              </span>
+            ))}
+          </p>
         </div>
       )}
     </div>

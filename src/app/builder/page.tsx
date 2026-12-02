@@ -346,10 +346,10 @@ export default function BuilderPage() {
             <div className="flex flex-wrap gap-1.5">
               {(
                 [
-                  { id: "single_choice", label: "+ Trắc nghiệm" },
-                  { id: "true_false", label: "+ Đúng/Sai" },
-                  { id: "flashcard", label: "+ Flashcard" },
-                  { id: "numeric", label: "+ Nhập số" },
+                  { id: "single_choice", label: "Trắc nghiệm" },
+                  { id: "true_false", label: "Đúng/Sai" },
+                  { id: "flashcard", label: "Flashcard" },
+                  { id: "numeric", label: "Nhập số" },
                 ] as const
               ).map((item) => (
                 <Button key={item.id} size="sm" variant="secondary" onClick={() => addQuestion(item.id)}>

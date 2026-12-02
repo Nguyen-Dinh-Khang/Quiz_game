@@ -7,7 +7,7 @@
  */
 "use client";
 
-import { useState, type MouseEvent, type WheelEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, ChevronUp, GraduationCap } from "lucide-react";
 import { fireSakuga } from "@/components/ui/sakuga";
@@ -56,21 +56,44 @@ export function Sidebar() {
   );
   const [wheelOffset, setWheelOffset] = useState<number>(0);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const navRef = useRef<HTMLElement | null>(null);
+  const wheelAccumRef = useRef<number>(0);
 
   // Tâm hiển thị xoay mượt quanh trang đang mở + độ lệch khi lăn chuột
   const centerIdx = Math.max(0, Math.min(NAV_ITEMS.length - 1, routeActiveIndex + wheelOffset));
 
-  function nudgeWheel(delta: number) {
-    setWheelOffset((prev) => {
-      const nextCenter = Math.max(0, Math.min(NAV_ITEMS.length - 1, routeActiveIndex + prev + delta));
-      return nextCenter - routeActiveIndex;
-    });
-  }
+  const nudgeWheel = useCallback(
+    (delta: number) => {
+      setWheelOffset((prev) => {
+        const nextCenter = Math.max(0, Math.min(NAV_ITEMS.length - 1, routeActiveIndex + prev + delta));
+        return nextCenter - routeActiveIndex;
+      });
+    },
+    [routeActiveIndex],
+  );
 
-  function handleWheel(e: WheelEvent<HTMLDivElement>) {
-    e.preventDefault();
-    nudgeWheel(e.deltaY > 0 ? 1 : -1);
-  }
+  // Gắn listener non-passive để chặn cuộn trang khi lăn chuột trên bánh xe và tích lũy deltaY mượt cho trackpad
+  useEffect(() => {
+    const navEl = navRef.current;
+    if (!navEl) return;
+
+    function onWheel(e: globalThis.WheelEvent) {
+      if (e.cancelable) {
+        e.preventDefault();
+      }
+      if (Math.sign(e.deltaY) !== Math.sign(wheelAccumRef.current)) {
+        wheelAccumRef.current = 0;
+      }
+      wheelAccumRef.current += e.deltaY;
+      if (Math.abs(wheelAccumRef.current) >= 32) {
+        nudgeWheel(wheelAccumRef.current > 0 ? 1 : -1);
+        wheelAccumRef.current = 0;
+      }
+    }
+
+    navEl.addEventListener("wheel", onWheel, { passive: false });
+    return () => navEl.removeEventListener("wheel", onWheel);
+  }, [nudgeWheel]);
 
   function handleNavigate(href: string, e: MouseEvent<SVGGElement>) {
     fireSakuga("confirm", { x: e.clientX, y: e.clientY, word: "GOGO!" });
@@ -116,9 +139,9 @@ export function Sidebar() {
 
       {/* Vành Bánh Xe Nan Quạt Cơ Học (Annular Spoke Wheel) bám sát mép trái x = 0 */}
       <nav
+        ref={navRef}
         aria-label="Điều hướng chính (Bánh xe Nan quạt)"
-        onWheel={handleWheel}
-        className="relative flex flex-1 items-center overflow-hidden"
+        className="relative flex flex-1 items-center overflow-hidden overscroll-contain"
       >
         <svg
           viewBox={`0 0 ${STAGE_WIDTH} ${STAGE_HEIGHT}`}
@@ -127,24 +150,30 @@ export function Sidebar() {
           {NAV_ITEMS.map((item, idx) => {
             const Icon = item.icon;
             const angle = (idx - centerIdx) * STEP_ANGLE;
-            if (Math.abs(angle) > VISIBLE_LIMIT) return null;
+            const isVisible = Math.abs(angle) <= VISIBLE_LIMIT;
 
             const isActive = isActivePath(pathname, item.href);
             const isHovered = hoveredIdx === idx;
-            const rOut = isHovered || isActive ? ROUT_HOVER : ROUT;
+            const isExpanded = isHovered || isActive;
+            const rOut = isExpanded ? ROUT_HOVER : ROUT;
             const halfSpan = STEP_ANGLE / 2 - GAP_ANGLE / 2;
-            const rad = (angle * Math.PI) / 180;
-            const cx = XC + (RMID + (isHovered || isActive ? 10 : 0)) * Math.cos(rad);
-            const cy = YC + (RMID + (isHovered || isActive ? 10 : 0)) * Math.sin(rad);
 
             return (
               <g
                 key={item.href}
                 role="link"
-                tabIndex={0}
+                tabIndex={isVisible ? 0 : -1}
                 aria-label={item.label}
                 aria-current={isActive ? "page" : undefined}
+                aria-hidden={!isVisible}
                 className="cursor-pointer outline-none"
+                style={{
+                  transform: `rotate(${angle}deg)`,
+                  transformOrigin: `${XC}px ${YC}px`,
+                  transition: "transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease",
+                  opacity: isVisible ? 1 : 0,
+                  pointerEvents: isVisible ? "auto" : "none",
+                }}
                 onMouseEnter={() => setHoveredIdx(idx)}
                 onMouseLeave={() => setHoveredIdx((prev) => (prev === idx ? null : prev))}
                 onClick={(e) => handleNavigate(item.href, e)}
@@ -157,14 +186,24 @@ export function Sidebar() {
                 }}
               >
                 <path
-                  d={getSectorPath(RIN, rOut, angle - halfSpan, angle + halfSpan)}
+                  d={getSectorPath(RIN, rOut, -halfSpan, halfSpan)}
                   fill={isActive ? "var(--color-primary)" : "var(--color-card)"}
                   stroke={isActive ? "var(--color-accent)" : isHovered ? "var(--color-primary)" : "var(--color-border)"}
-                  strokeWidth={isActive || isHovered ? 2.2 : 1.2}
-                  style={{ transition: "all 220ms cubic-bezier(0.34, 1.56, 0.64, 1)" }}
+                  strokeWidth={isExpanded ? 2.2 : 1.2}
+                  style={{ transition: "d 220ms cubic-bezier(0.22, 1, 0.36, 1), fill 180ms ease, stroke 180ms ease" }}
                 />
 
-                <foreignObject x={cx - 110} y={cy - 24} width={220} height={48} className="pointer-events-none">
+                <foreignObject
+                  x={XC + RMID - 110}
+                  y={YC - 24}
+                  width={220}
+                  height={48}
+                  className="pointer-events-none"
+                  style={{
+                    transform: isExpanded ? "translateX(10px)" : "translateX(0px)",
+                    transition: "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",
+                  }}
+                >
                   <div className="flex h-full items-center gap-2.5 px-3">
                     <span
                       className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${

@@ -60,7 +60,7 @@ export function MatchingRenderer({
                 <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border bg-card font-mono text-xs font-semibold text-muted-foreground">
                   {idx + 1}
                 </span>
-                <span className="text-sm font-medium text-foreground">{pair.left}</span>
+                <RichContent content={pair.left} inline className="text-sm font-medium text-foreground" />
               </div>
 
               <ArrowRight className="hidden h-4 w-4 text-muted-foreground sm:block" />
@@ -87,7 +87,7 @@ export function MatchingRenderer({
 
               {revealAnswer && !isPairCorrect && (
                 <p className="text-xs text-muted-foreground sm:col-span-3">
-                  Đáp án đúng: <span className="font-semibold text-success">{pair.right}</span>
+                  Đáp án đúng: <RichContent content={pair.right} inline className="font-semibold text-success" />
                 </p>
               )}
             </div>

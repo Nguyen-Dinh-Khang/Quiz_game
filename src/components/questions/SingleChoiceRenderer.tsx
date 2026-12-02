@@ -65,7 +65,7 @@ export function SingleChoiceRenderer({
                 <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border bg-card font-mono text-xs font-semibold text-muted-foreground">
                   {idx + 1}
                 </span>
-                <span className="text-sm sm:text-base">{opt.text}</span>
+                <RichContent content={opt.text} inline className="text-sm sm:text-base" />
               </span>
 
               {revealAnswer && isCorrectOption && <CheckCircle2 className="h-5 w-5 shrink-0 text-success" />}

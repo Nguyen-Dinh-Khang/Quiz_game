@@ -55,8 +55,10 @@ export interface RichContentProps {
 }
 
 export function RichContent({ content, className = "", inline = false }: RichContentProps) {
+  const Wrapper = inline ? "span" : "div";
+
   return (
-    <div
+    <Wrapper
       className={`rich-content break-words leading-relaxed ${inline ? "inline" : "space-y-2"} ${className}`}
     >
       <ReactMarkdown
@@ -91,6 +93,6 @@ export function RichContent({ content, className = "", inline = false }: RichCon
       >
         {content}
       </ReactMarkdown>
-    </div>
+    </Wrapper>
   );
 }

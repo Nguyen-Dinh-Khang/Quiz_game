@@ -90,7 +90,7 @@ export function MultiChoiceRenderer({
                   <Check className="h-4 w-4" />
                 </span>
                 <span className="font-mono text-xs text-muted-foreground">{idx + 1}.</span>
-                <span className="text-sm sm:text-base">{opt.text}</span>
+                <RichContent content={opt.text} inline className="text-sm sm:text-base" />
               </span>
 
               {revealAnswer && isCorrectOption && <CheckCircle2 className="h-5 w-5 shrink-0 text-success" />}

@@ -7,6 +7,7 @@
 "use client";
 
 import { Fragment, useMemo } from "react";
+import { RichContent } from "@/components/ui/RichContent";
 import { isStringRecord, normalizeText } from "@/engine/text";
 import type { FillBlankQuestion } from "@/types/question";
 import type { QuestionRendererProps } from "./types";
@@ -40,7 +41,18 @@ export function FillBlankRenderer({
       <div className="text-base leading-loose text-foreground sm:text-lg">
         {segments.map((part, i) => {
           const match = /^\{\{(\d+)\}\}$/.exec(part);
-          if (!match) return <Fragment key={i}>{part}</Fragment>;
+          if (!match) {
+            if (!part) return null;
+            const leadingSpace = /^\s/.test(part) ? " " : "";
+            const trailingSpace = /\s$/.test(part) ? " " : "";
+            return (
+              <Fragment key={i}>
+                {leadingSpace}
+                <RichContent content={part.trim()} inline />
+                {trailingSpace}
+              </Fragment>
+            );
+          }
 
           const index = Number(match[1]);
           const blank = blanksByIndex.get(index);
