@@ -5,12 +5,17 @@
  * PHẠM VI DÙNG: Các Custom Hooks trong src/hooks/.
  */
 import type { Deck, ValidatedDeckFile } from "@/types/deck";
+import { CachedStorageRepository } from "./cached.repository";
 import { DexieRepository } from "./dexie.repository";
-import type { StorageRepository } from "./repository";
 
 export type { StorageRepository } from "./repository";
 
-export const storageRepository: StorageRepository = new DexieRepository();
+export const storageRepository = new CachedStorageRepository(new DexieRepository());
+
+/** Hủy toàn bộ bộ nhớ đệm RAM (gọi sau khi Restore Backup hoặc Cloud Sync ghi hàng loạt). */
+export function invalidateStorageCache(): void {
+  storageRepository.invalidateAll();
+}
 
 /** Sinh mã UUID v4 (dùng crypto.randomUUID khi có sẵn). */
 export function generateId(): string {

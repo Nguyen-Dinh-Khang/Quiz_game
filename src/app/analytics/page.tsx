@@ -6,17 +6,25 @@
  */
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { BarChart3, Clock, ExternalLink, TrendingUp } from "lucide-react";
 import { OrbitalTimeline } from "@/components/charts/OrbitalTimeline";
-import { ProgressLineChart } from "@/components/charts/ProgressLineChart";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useAnalytics } from "@/hooks/useAnalytics";
 
+const ProgressLineChart = dynamic(
+  () => import("@/components/charts/ProgressLineChart").then((m) => m.ProgressLineChart),
+  {
+    ssr: false,
+    loading: () => <Card className="h-[348px] animate-pulse bg-muted/40" />,
+  },
+);
+
 export default function AnalyticsPage() {
-  const { progressSeries, weakestTopics, loading, error } = useAnalytics();
+  const { progressSeries, weakestTopics, loading, error } = useAnalytics("analytics");
 
   return (
     <div className="space-y-6">

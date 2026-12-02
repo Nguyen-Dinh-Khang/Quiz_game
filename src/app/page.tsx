@@ -7,16 +7,24 @@
  */
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, BookOpen, Play, RotateCcw, Sparkles } from "lucide-react";
-import { MasteryRadarChart } from "@/components/charts/MasteryRadarChart";
 import { StudyHeatmap } from "@/components/charts/StudyHeatmap";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useAnalytics } from "@/hooks/useAnalytics";
 import { useDecks } from "@/hooks/useDecks";
+
+const MasteryRadarChart = dynamic(
+  () => import("@/components/charts/MasteryRadarChart").then((m) => m.MasteryRadarChart),
+  {
+    ssr: false,
+    loading: () => <Card className="h-[348px] animate-pulse bg-muted/40" />,
+  },
+);
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -29,7 +37,7 @@ export default function DashboardPage() {
     activeMistakesCount,
     loading,
     error,
-  } = useAnalytics();
+  } = useAnalytics("dashboard");
 
   const inProgressSessions = sessions.filter((s) => s.status === "in_progress");
   const completedSessions = sessions.filter((s) => s.status === "completed");

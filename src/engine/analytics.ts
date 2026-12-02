@@ -6,8 +6,14 @@
  */
 import { decodeMixedQuestionKey, MIXED_DECK_ID } from "@/engine/mistake";
 import type { Deck } from "@/types/deck";
-import type { Question } from "@/types/question";
 import type { StudyMode, StudySession } from "@/types/session";
+
+/** Dạng chiếu mỏng (Projection) của Deck chỉ chứa thông tin cần thiết cho thống kê. */
+export interface AnalyticsDeckMeta {
+  id: string;
+  title: string;
+  questions: Array<{ id: string; tags?: string[] }>;
+}
 
 export interface HeatmapCell {
   date: string;
@@ -105,28 +111,43 @@ export function buildStudyHeatmap(
   return { cells, currentStreak, totalAnswered };
 }
 
-function resolveQuestionForSession(
-  session: StudySession,
-  questionKey: string,
-  deckById: Map<string, Deck>,
-): Question | undefined {
-  if (session.deckId === MIXED_DECK_ID) {
-    const decoded = decodeMixedQuestionKey(questionKey);
-    if (!decoded) return undefined;
-    return deckById.get(decoded.deckId)?.questions.find((q) => q.id === decoded.questionId);
+/**
+ * Tạo bảng tra cứu O(1) từ `${deckId}::${questionId}` sang danh sách tags của câu hỏi
+ * để tránh quét tuyến tính `questions.find()` trong vòng lặp lồng nhau.
+ */
+function buildQuestionTagsIndex(decks: readonly AnalyticsDeckMeta[]): Map<string, string[]> {
+  const index = new Map<string, string[]>();
+  for (const deck of decks) {
+    for (const q of deck.questions) {
+      if (q.tags && q.tags.length > 0) {
+        index.set(`${deck.id}::${q.id}`, q.tags);
+      }
+    }
   }
-  return deckById.get(session.deckId)?.questions.find((q) => q.id === questionKey);
+  return index;
 }
 
-function aggregateByTag(sessions: StudySession[], decks: Deck[]): TagMasteryPoint[] {
-  const deckById = new Map(decks.map((d) => [d.id, d]));
+function resolveTagsForSession(
+  session: StudySession,
+  questionKey: string,
+  tagsIndex: Map<string, string[]>,
+): string[] {
+  if (session.deckId === MIXED_DECK_ID) {
+    const decoded = decodeMixedQuestionKey(questionKey);
+    if (!decoded) return [];
+    return tagsIndex.get(`${decoded.deckId}::${decoded.questionId}`) ?? [];
+  }
+  return tagsIndex.get(`${session.deckId}::${questionKey}`) ?? [];
+}
+
+function aggregateByTag(sessions: StudySession[], decks: readonly AnalyticsDeckMeta[]): TagMasteryPoint[] {
+  const tagsIndex = buildQuestionTagsIndex(decks);
   const stats = new Map<string, { correct: number; total: number }>();
 
   for (const session of sessions) {
     if (session.status !== "completed") continue;
     for (const ans of session.answers) {
-      const q = resolveQuestionForSession(session, ans.questionId, deckById);
-      const tags = q?.tags && q.tags.length > 0 ? q.tags : [];
+      const tags = resolveTagsForSession(session, ans.questionId, tagsIndex);
       for (const tag of tags) {
         const entry = stats.get(tag) ?? { correct: 0, total: 0 };
         entry.total += 1;
@@ -147,10 +168,14 @@ function aggregateByTag(sessions: StudySession[], decks: Deck[]): TagMasteryPoin
 /**
  * Dữ liệu cho biểu đồ Mastery Radar theo Tag (tối đa 8 Tag có nhiều lượt làm nhất).
  * @param sessions Danh sách phiên học.
- * @param decks Danh sách bộ đề.
+ * @param decks Danh sách bộ đề (hoặc bản chiếu mỏng AnalyticsDeckMeta).
  * @returns Mảng TagMasteryPoint.
  */
-export function buildMasteryRadar(sessions: StudySession[], decks: Deck[], maxTags = 8): TagMasteryPoint[] {
+export function buildMasteryRadar(
+  sessions: StudySession[],
+  decks: readonly (Deck | AnalyticsDeckMeta)[],
+  maxTags = 8,
+): TagMasteryPoint[] {
   return aggregateByTag(sessions, decks)
     .sort((a, b) => b.total - a.total)
     .slice(0, maxTags);
@@ -159,10 +184,14 @@ export function buildMasteryRadar(sessions: StudySession[], decks: Deck[], maxTa
 /**
  * Xếp hạng Top chủ đề yếu nhất (độ chính xác tăng dần).
  * @param sessions Danh sách phiên học.
- * @param decks Danh sách bộ đề.
+ * @param decks Danh sách bộ đề (hoặc bản chiếu mỏng AnalyticsDeckMeta).
  * @returns Mảng TagMasteryPoint yếu nhất lên đầu.
  */
-export function buildWeakestTopics(sessions: StudySession[], decks: Deck[], limit = 6): TagMasteryPoint[] {
+export function buildWeakestTopics(
+  sessions: StudySession[],
+  decks: readonly (Deck | AnalyticsDeckMeta)[],
+  limit = 6,
+): TagMasteryPoint[] {
   return aggregateByTag(sessions, decks)
     .sort((a, b) => a.accuracyPct - b.accuracyPct || b.total - a.total)
     .slice(0, limit);
@@ -171,11 +200,14 @@ export function buildWeakestTopics(sessions: StudySession[], decks: Deck[], limi
 /**
  * Chuỗi tiến bộ theo thời gian cho Line Chart và Orbital Timeline.
  * @param sessions Danh sách phiên học.
- * @param decks Danh sách bộ đề.
+ * @param decks Danh sách bộ đề (hoặc bản chiếu mỏng AnalyticsDeckMeta).
  * @returns Danh sách ProgressPoint sắp xếp theo thời gian hoàn thành tăng dần.
  */
-export function buildProgressSeries(sessions: StudySession[], decks: Deck[]): ProgressPoint[] {
-  const deckById = new Map(decks.map((d) => [d.id, d]));
+export function buildProgressSeries(
+  sessions: StudySession[],
+  decks: readonly (Deck | AnalyticsDeckMeta)[],
+): ProgressPoint[] {
+  const deckTitleById = new Map(decks.map((d) => [d.id, d.title]));
   return sessions
     .filter((s) => s.status === "completed" && s.summary !== null)
     .sort((a, b) => (a.completedAt ?? a.startedAt).localeCompare(b.completedAt ?? b.startedAt))
@@ -188,7 +220,7 @@ export function buildProgressSeries(sessions: StudySession[], decks: Deck[]): Pr
       const deckTitle =
         s.deckId === MIXED_DECK_ID
           ? "Mistake Blitz (Tổng hợp)"
-          : (deckById.get(s.deckId)?.title ?? "Bộ đề đã xóa");
+          : (deckTitleById.get(s.deckId) ?? "Bộ đề đã xóa");
       return {
         id: s.id,
         dateLabel,

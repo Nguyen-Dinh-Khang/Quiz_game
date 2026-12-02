@@ -55,6 +55,7 @@ export function MasteryRadarChart({ data }: MasteryRadarChartProps) {
                 stroke="var(--color-primary)"
                 fill="var(--color-primary)"
                 fillOpacity={0.28}
+                isAnimationActive={false}
               />
             </RadarChart>
           </ResponsiveContainer>

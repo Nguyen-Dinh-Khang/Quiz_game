@@ -10,6 +10,7 @@ import type { LocalMistake, Mistake } from "@/types/mistake";
 import type { LocalNote, Note } from "@/types/note";
 import type { LocalStudySession, StudySession } from "@/types/session";
 import { getQuizDb, type QuizMasteryDB } from "./dexie.db";
+import { invalidateStorageCache } from "./index";
 
 const backupEnvelopeSchema = z.object({
   backupVersion: z.literal("1.0"),
@@ -108,6 +109,8 @@ export async function importBackupJson(
     if (mistakes.length > 0) await db.mistakes.bulkPut(mistakes);
     if (notes.length > 0) await db.notes.bulkPut(notes);
   });
+
+  invalidateStorageCache();
 
   return {
     decks: decks.length,

@@ -10,6 +10,7 @@ import type { LocalNote, Note } from "@/types/note";
 import type { LocalStudySession, StudySession } from "@/types/session";
 import type { SyncRecordBase, SyncResponseData } from "@/types/sync";
 import { getQuizDb, type QuizMasteryDB } from "./dexie.db";
+import { invalidateStorageCache } from "./index";
 
 export interface CloudHealthInfo {
   mode: "cloud" | "local-only";
@@ -166,6 +167,8 @@ export async function syncWithCloud(db: QuizMasteryDB = getQuizDb()): Promise<Sy
       lastUserId: meta?.lastUserId ?? null,
     });
   });
+
+  invalidateStorageCache();
 
   return envelope.data;
 }

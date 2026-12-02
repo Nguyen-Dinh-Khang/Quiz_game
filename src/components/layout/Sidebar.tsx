@@ -72,6 +72,13 @@ export function Sidebar() {
     [routeActiveIndex],
   );
 
+  // Prefetch sẵn toàn bộ 6 route chính ngay khi Sidebar mount để chuyển trang tức thì trên Production
+  useEffect(() => {
+    for (const item of NAV_ITEMS) {
+      router.prefetch(item.href);
+    }
+  }, [router]);
+
   // Gắn listener non-passive để chặn cuộn trang khi lăn chuột trên bánh xe và tích lũy deltaY mượt cho trackpad
   useEffect(() => {
     const navEl = navRef.current;

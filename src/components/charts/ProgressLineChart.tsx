@@ -56,6 +56,7 @@ export function ProgressLineChart({ data }: ProgressLineChartProps) {
                 strokeWidth={2.5}
                 dot={{ r: 4, fill: "var(--color-accent)", strokeWidth: 2, stroke: "var(--color-card)" }}
                 activeDot={{ r: 6 }}
+                isAnimationActive={false}
               />
             </LineChart>
           </ResponsiveContainer>

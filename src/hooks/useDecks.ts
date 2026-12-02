@@ -23,9 +23,13 @@ export type ImportDeckOutcome =
  * @returns State (decks, sessions, loading, error) và các hàm nghiệp vụ.
  */
 export function useDecks() {
-  const [decks, setDecks] = useState<Deck[]>([]);
-  const [sessions, setSessions] = useState<StudySession[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cachedDecks = storageRepository.getCachedDecks();
+  const cachedSessions = storageRepository.getCachedSessions();
+  const hasWarmCache = cachedDecks !== null && cachedSessions !== null;
+
+  const [decks, setDecks] = useState<Deck[]>(() => cachedDecks ?? []);
+  const [sessions, setSessions] = useState<StudySession[]>(() => cachedSessions ?? []);
+  const [loading, setLoading] = useState(!hasWarmCache);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
