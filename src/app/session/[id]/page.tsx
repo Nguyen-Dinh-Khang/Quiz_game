@@ -36,21 +36,13 @@ import { RichContent } from "@/components/ui/RichContent";
 import { fireSakuga, type SakugaIntensity } from "@/components/ui/sakuga";
 import { isAnswerProvided } from "@/engine/grader";
 import { getQuestionTypeLabel } from "@/engine/registry";
+import {
+  FIXED_SYSTEM_SHORTCUTS,
+  SHORTCUT_DEFINITIONS,
+  formatShortcutLabel,
+} from "@/engine/shortcuts";
+import { useShortcuts } from "@/hooks/useShortcuts";
 import { useStudySession } from "@/hooks/useStudySession";
-
-const SESSION_SHORTCUTS: { key: string; label: string }[] = [
-  { key: "← / →", label: "Chuyển sang câu trước / câu tiếp theo" },
-  { key: "↑ / ↓", label: "Di chuyển chọn đáp án lên / xuống (Trắc nghiệm, Đúng/Sai)" },
-  { key: "1 – 9", label: "Chọn nhanh đáp án theo số thứ tự" },
-  { key: "Enter", label: "Kiểm tra đáp án (Practice) hoặc sang câu tiếp" },
-  { key: "F", label: "Cắm cờ / bỏ cờ đánh dấu câu hỏi" },
-  { key: "H", label: "Hiện / ẩn Gợi ý (Hint)" },
-  { key: "N", label: "Mở / đóng Ghi chú cá nhân" },
-  { key: "C", label: "Xoay vòng độ tự tin (Chắc chắn → Phân vân → Đoán bừa)" },
-  { key: "Ctrl + Enter", label: "Mở hộp thoại Nộp bài nhanh" },
-  { key: "?", label: "Mở / đóng bảng phím tắt này" },
-  { key: "Chuột phải", label: "Mở vòng xoay Radial HUD 6 nan (Desktop)" },
-];
 
 function StudySessionView() {
   const params = useParams<{ id: string }>();
@@ -59,6 +51,7 @@ function StudySessionView() {
 
   const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const { shortcuts } = useShortcuts();
   const [hudState, setHudState] = useState<{ open: boolean; x: number; y: number }>({
     open: false,
     x: 0,
@@ -473,15 +466,35 @@ function StudySessionView() {
 
       {/* Modal bảng phím tắt nhanh (?) */}
       <Modal open={shortcutsOpen} title="Phím tắt làm bài nhanh" onClose={() => setShortcutsOpen(false)}>
-        <div className="divide-y divide-border">
-          {SESSION_SHORTCUTS.map((item) => (
-            <div key={item.key} className="flex items-center justify-between gap-3 py-2.5 text-sm">
-              <span className="text-muted-foreground">{item.label}</span>
-              <kbd className="shrink-0 rounded-lg border border-border bg-muted px-2.5 py-1 font-mono text-xs font-semibold text-foreground">
-                {item.key}
-              </kbd>
-            </div>
-          ))}
+        <div className="space-y-4">
+          <div className="max-h-[60vh] divide-y divide-border overflow-y-auto pr-1">
+            {SHORTCUT_DEFINITIONS.map((def) => (
+              <div key={def.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                <span className="text-muted-foreground">{def.description}</span>
+                <kbd className="shrink-0 rounded-lg border border-border bg-muted px-2.5 py-1 font-mono text-xs font-semibold text-foreground">
+                  {formatShortcutLabel(shortcuts[def.id])}
+                </kbd>
+              </div>
+            ))}
+            {FIXED_SYSTEM_SHORTCUTS.map((item) => (
+              <div key={item.key} className="flex items-center justify-between gap-3 py-2 text-sm">
+                <span className="text-muted-foreground">{item.description}</span>
+                <kbd className="shrink-0 rounded-lg border border-border bg-muted/60 px-2.5 py-1 font-mono text-xs font-semibold text-muted-foreground">
+                  {item.key}
+                </kbd>
+              </div>
+            ))}
+          </div>
+          <div className="flex items-center justify-between border-t border-border pt-3 text-xs text-muted-foreground">
+            <span>Muốn đổi phím tắt theo thói quen?</span>
+            <Link
+              href="/settings#shortcuts"
+              className="font-semibold text-primary hover:underline"
+              onClick={() => setShortcutsOpen(false)}
+            >
+              Tùy chỉnh trong Cài đặt →
+            </Link>
+          </div>
         </div>
       </Modal>
     </div>

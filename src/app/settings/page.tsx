@@ -8,8 +8,9 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { signIn, signOut } from "next-auth/react";
-import { CheckCircle2, Cloud, Download, Keyboard, LogIn, LogOut, RefreshCw, Settings, Sparkles, Upload } from "lucide-react";
+import { CheckCircle2, Cloud, Download, LogIn, LogOut, RefreshCw, Settings, Sparkles, Upload } from "lucide-react";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { ShortcutCustomizer } from "@/components/settings/ShortcutCustomizer";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -40,20 +41,6 @@ function getClientVfxPref(): VfxPref {
 function getServerVfxPref(): VfxPref {
   return "auto";
 }
-
-const SHORTCUTS: { key: string; desc: string }[] = [
-  { key: "← / →", desc: "Chuyển nhanh sang câu trước / câu tiếp theo" },
-  { key: "↑ / ↓", desc: "Di chuyển chọn đáp án lên / xuống (Trắc nghiệm, Đúng/Sai)" },
-  { key: "1 – 9", desc: "Chọn nhanh đáp án trắc nghiệm hoặc Đúng (1) / Sai (2)" },
-  { key: "Enter", desc: "Kiểm tra đáp án (Practice) hoặc chuyển sang câu tiếp theo" },
-  { key: "F", desc: "Bật / tắt cắm cờ (Flag) câu hỏi cần xem lại" },
-  { key: "H", desc: "Hiện / ẩn Gợi ý (Hint) trong chế độ Luyện tập" },
-  { key: "N", desc: "Mở / đóng hộp Ghi chú cá nhân (Markdown)" },
-  { key: "C", desc: "Xoay vòng độ tự tin (Chắc chắn → Phân vân → Đoán bừa)" },
-  { key: "Ctrl + Enter", desc: "Mở nhanh hộp thoại Nộp bài" },
-  { key: "?", desc: "Mở / đóng bảng tra cứu phím tắt trong lúc làm bài" },
-  { key: "Chuột phải", desc: "Mở vòng xoay hành động nhanh Radial HUD (Desktop)" },
-];
 
 export default function SettingsPage() {
   const vfxPref = useSyncExternalStore(subscribeVfxPref, getClientVfxPref, getServerVfxPref);
@@ -190,23 +177,8 @@ export default function SettingsPage() {
         )}
       </Card>
 
-      {/* Bảng phím tắt PC */}
-      <Card className="space-y-3">
-        <div className="flex items-center gap-2">
-          <Keyboard className="h-5 w-5 text-primary" />
-          <h2 className="font-heading text-base font-bold">Phím tắt bàn phím (PC)</h2>
-        </div>
-        <div className="divide-y divide-border">
-          {SHORTCUTS.map((s) => (
-            <div key={s.key} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
-              <span className="text-muted-foreground">{s.desc}</span>
-              <kbd className="rounded-lg border border-border bg-muted px-2.5 py-1 font-mono text-xs font-semibold text-foreground">
-                {s.key}
-              </kbd>
-            </div>
-          ))}
-        </div>
-      </Card>
+      {/* Tùy chỉnh phím tắt PC */}
+      <ShortcutCustomizer />
 
       {/* Cloud Sync (MongoDB Atlas + Google OAuth) */}
       <Card className="space-y-4">

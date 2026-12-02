@@ -12,10 +12,15 @@ import { isAnswerProvided } from "@/engine/grader";
 import { decodeMixedQuestionKey, MIXED_DECK_ID } from "@/engine/mistake";
 import { seededShuffle } from "@/engine/randomizer";
 import { applyAnswer, finalizeSession } from "@/engine/session";
+import { matchesShortcut } from "@/engine/shortcuts";
+import { useShortcuts } from "@/hooks/useShortcuts";
 import { storageRepository } from "@/storage";
 import type { Deck } from "@/types/deck";
-import type { AnswerValue, Question } from "@/types/question";
+import type { AnswerValue, FlashcardRating, Question } from "@/types/question";
 import type { AnswerRecord, Confidence, StudySession } from "@/types/session";
+
+const FLASHCARD_RATINGS: readonly FlashcardRating[] = ["forgot", "hard", "good", "easy"];
+const FLASHCARD_FLIP_EVENT = "quiz-flashcard-flip";
 
 export interface QuestionOrigin {
   deckId: string;
@@ -282,8 +287,28 @@ export function useStudySession(
   const isPracticeChecked =
     session !== null && session.mode !== "exam" && currentRecord !== null && currentRecord.answeredAt !== null;
 
-  // Phím tắt PC: ←/→ chuyển câu, ↑/↓ chọn đáp án lên/xuống, 1-9 chọn nhanh, Enter kiểm tra/câu tiếp,
-  // F cắm cờ, H gợi ý, N ghi chú, C xoay vòng độ tự tin, Ctrl+Enter nộp bài, ? mở bảng phím tắt
+  const { shortcuts } = useShortcuts();
+
+  /** Nhảy xoay vòng tới câu hỏi kế tiếp thỏa điều kiện (chưa trả lời hoặc đã cắm cờ). */
+  const jumpToNextMatching = useCallback(
+    (predicate: (q: Question, record: AnswerRecord | undefined) => boolean) => {
+      const s = sessionRef.current;
+      const total = orderedQuestions.length;
+      if (!s || total === 0) return;
+      const recordById = new Map(s.answers.map((a) => [a.questionId, a]));
+      for (let offset = 1; offset <= total; offset++) {
+        const idx = (currentIndex + offset) % total;
+        const q = orderedQuestions[idx];
+        if (q && predicate(q, recordById.get(q.id))) {
+          if (idx !== currentIndex) goToIndex(idx);
+          return;
+        }
+      }
+    },
+    [currentIndex, goToIndex, orderedQuestions],
+  );
+
+  // Phím tắt PC đọc động từ cấu hình useShortcuts() (tùy chỉnh tại /settings)
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       const target = e.target as HTMLElement | null;
@@ -294,7 +319,14 @@ export function useStudySession(
           target.tagName === "SELECT" ||
           target.isContentEditable);
 
-      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      // Esc khi đang gõ trong ô nhập liệu -> thoát focus ngay để trả lại quyền điều khiển bàn phím
+      if (isTyping && e.key === "Escape" && target) {
+        e.preventDefault();
+        target.blur();
+        return;
+      }
+
+      if (matchesShortcut(e, shortcuts.submitSession)) {
         e.preventDefault();
         callbacks?.onRequestSubmit?.();
         return;
@@ -303,27 +335,55 @@ export function useStudySession(
       if (isTyping) return;
       if (!session || !currentQuestion || session.status === "completed") return;
 
-      if (e.key === "?") {
+      if (matchesShortcut(e, shortcuts.toggleShortcuts)) {
         e.preventDefault();
         callbacks?.onToggleShortcuts?.();
         return;
       }
 
-      if (e.key === "ArrowLeft") {
+      if (matchesShortcut(e, shortcuts.prevQuestion)) {
         e.preventDefault();
         if (currentIndex > 0) goToIndex(currentIndex - 1);
         return;
       }
 
-      if (e.key === "ArrowRight") {
+      if (matchesShortcut(e, shortcuts.nextQuestion)) {
         e.preventDefault();
         if (currentIndex < orderedQuestions.length - 1) goToIndex(currentIndex + 1);
         return;
       }
 
-      // Phím ↑ / ↓: di chuyển chọn đáp án lên / xuống cho single_choice và true_false
-      if (!isPracticeChecked && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
-        const step = e.key === "ArrowDown" ? 1 : -1;
+      if (matchesShortcut(e, shortcuts.nextUnanswered)) {
+        e.preventDefault();
+        jumpToNextMatching((q, rec) => !isAnswerProvided(q, rec?.userAnswer ?? null));
+        return;
+      }
+
+      if (matchesShortcut(e, shortcuts.nextFlagged)) {
+        e.preventDefault();
+        jumpToNextMatching((_q, rec) => Boolean(rec?.isFlagged));
+        return;
+      }
+
+      if (!isPracticeChecked && matchesShortcut(e, shortcuts.clearAnswer)) {
+        e.preventDefault();
+        setAnswer(null);
+        return;
+      }
+
+      if (currentQuestion.type === "flashcard" && matchesShortcut(e, shortcuts.flipFlashcard)) {
+        e.preventDefault();
+        window.dispatchEvent(
+          new CustomEvent(FLASHCARD_FLIP_EVENT, { detail: { questionId: currentQuestion.id } }),
+        );
+        return;
+      }
+
+      // Di chuyển chọn đáp án lên / xuống cho single_choice và true_false
+      const isOptionUp = matchesShortcut(e, shortcuts.optionUp);
+      const isOptionDown = matchesShortcut(e, shortcuts.optionDown);
+      if (!isPracticeChecked && (isOptionUp || isOptionDown)) {
+        const step = isOptionDown ? 1 : -1;
         if (currentQuestion.type === "single_choice") {
           e.preventDefault();
           const shuffled = seededShuffle(currentQuestion.options, `${session.id}:${currentQuestion.id}`);
@@ -345,30 +405,29 @@ export function useStudySession(
         }
       }
 
-      const key = e.key.toLowerCase();
-      if (key === "f") {
+      if (matchesShortcut(e, shortcuts.toggleFlag)) {
         e.preventDefault();
         toggleFlag();
         return;
       }
-      if (key === "h" && currentQuestion.hint) {
+      if (matchesShortcut(e, shortcuts.toggleHint) && currentQuestion.hint) {
         e.preventDefault();
         setShowHint((prev) => !prev);
         return;
       }
-      if (key === "n") {
+      if (matchesShortcut(e, shortcuts.toggleNote)) {
         e.preventDefault();
         setShowNote((prev) => !prev);
         return;
       }
-      if (key === "c" && !isPracticeChecked) {
+      if (matchesShortcut(e, shortcuts.cycleConfidence) && !isPracticeChecked) {
         e.preventDefault();
         const cycle: Confidence[] = [null, "sure", "unsure", "guess"];
         const curPos = cycle.indexOf(currentRecord?.confidence ?? null);
         setConfidence(cycle[(curPos + 1) % cycle.length]);
         return;
       }
-      if (key === "enter") {
+      if (matchesShortcut(e, shortcuts.checkOrNext)) {
         e.preventDefault();
         if (session.mode !== "exam" && !isPracticeChecked) {
           if (currentRecord && isAnswerProvided(currentQuestion, currentRecord.userAnswer)) {
@@ -382,7 +441,8 @@ export function useStudySession(
         return;
       }
 
-      if (!isPracticeChecked && /^[1-9]$/.test(e.key)) {
+      // Phím cố định 1–9: chọn nhanh đáp án theo thứ tự
+      if (!isPracticeChecked && !e.ctrlKey && !e.metaKey && !e.altKey && /^[1-9]$/.test(e.key)) {
         const idx = Number(e.key) - 1;
         if (currentQuestion.type === "true_false") {
           if (idx === 0) setAnswer(true);
@@ -400,6 +460,9 @@ export function useStudySession(
             const next = prev.includes(opt.id) ? prev.filter((id) => id !== opt.id) : [...prev, opt.id];
             setAnswer(next);
           }
+        } else if (currentQuestion.type === "flashcard") {
+          const rating = FLASHCARD_RATINGS[idx];
+          if (rating) setAnswer(rating);
         }
       }
     }
@@ -414,6 +477,8 @@ export function useStudySession(
     currentIndex,
     orderedQuestions.length,
     isPracticeChecked,
+    shortcuts,
+    jumpToNextMatching,
     toggleFlag,
     checkCurrentAnswer,
     goToIndex,

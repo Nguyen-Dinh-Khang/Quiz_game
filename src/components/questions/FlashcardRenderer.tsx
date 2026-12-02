@@ -6,12 +6,14 @@
  */
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { RotateCw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { RichContent } from "@/components/ui/RichContent";
 import type { FlashcardQuestion, FlashcardRating } from "@/types/question";
 import type { QuestionRendererProps } from "./types";
+
+export const FLASHCARD_FLIP_EVENT = "quiz-flashcard-flip";
 
 const RATINGS: { id: FlashcardRating; label: string; toneClass: string }[] = [
   { id: "forgot", label: "Quên", toneClass: "border-destructive text-destructive bg-destructive/10" },
@@ -30,6 +32,17 @@ export function FlashcardRenderer({
   const [flipped, setFlipped] = useState(false);
   const selected = typeof value === "string" ? value : null;
   const isBackVisible = flipped || revealAnswer;
+
+  useEffect(() => {
+    function handleFlipEvent(e: Event) {
+      const customEvent = e as CustomEvent<{ questionId?: string }>;
+      if (!customEvent.detail?.questionId || customEvent.detail.questionId === question.id) {
+        setFlipped((prev) => !prev);
+      }
+    }
+    window.addEventListener(FLASHCARD_FLIP_EVENT, handleFlipEvent);
+    return () => window.removeEventListener(FLASHCARD_FLIP_EVENT, handleFlipEvent);
+  }, [question.id]);
 
   return (
     <div className="space-y-4">
