@@ -106,7 +106,7 @@ export default function LibraryPage() {
     try {
       const session = await startSession(deck, mode);
       router.push(`/session/${session.id}`);
-    } catch {
+    } finally {
       setStartingKey(null);
     }
   }

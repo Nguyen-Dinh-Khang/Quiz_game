@@ -43,6 +43,7 @@ const studySessionSchema = new Schema<MongoSyncDoc>(
     userId: { type: String, required: true },
     id: { type: String, required: true },
     deckId: { type: String, required: true },
+    parentSessionId: { type: String, default: null },
     mode: { type: String, required: true },
     status: { type: String, required: true },
     questionOrder: { type: [String], default: [] },

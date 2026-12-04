@@ -34,6 +34,18 @@ export interface TagMasteryPoint {
   accuracyPct: number;
 }
 
+export interface RetrySessionPoint {
+  id: string;
+  dateLabel: string;
+  timeLabel: string;
+  isoDate: string;
+  mode: StudyMode;
+  accuracyPct: number;
+  totalQuestions: number;
+  correctCount: number;
+  totalTimeSec: number;
+}
+
 export interface ProgressPoint {
   id: string;
   dateLabel: string;
@@ -44,6 +56,7 @@ export interface ProgressPoint {
   totalQuestions: number;
   correctCount: number;
   totalTimeSec: number;
+  retrySessions: RetrySessionPoint[];
 }
 
 const MS_PER_DAY = 86_400_000;
@@ -197,8 +210,36 @@ export function buildWeakestTopics(
     .slice(0, limit);
 }
 
+function formatShortDate(isoDate: string): string {
+  const d = new Date(isoDate);
+  if (Number.isNaN(d.getTime())) return isoDate.slice(0, 10);
+  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function formatShortTime(isoDate: string): string {
+  const d = new Date(isoDate);
+  if (Number.isNaN(d.getTime())) return "";
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+function toRetrySessionPoint(session: StudySession): RetrySessionPoint {
+  const isoDate = session.completedAt ?? session.startedAt;
+  return {
+    id: session.id,
+    dateLabel: formatShortDate(isoDate),
+    timeLabel: formatShortTime(isoDate),
+    isoDate,
+    mode: session.mode,
+    accuracyPct: Math.round((session.summary?.accuracy ?? 0) * 100),
+    totalQuestions: session.summary?.totalQuestions ?? session.questionOrder.length,
+    correctCount: session.summary?.correctCount ?? 0,
+    totalTimeSec: Math.round((session.summary?.totalTimeMs ?? 0) / 1000),
+  };
+}
+
 /**
- * Chuỗi tiến bộ theo thời gian cho Line Chart và Orbital Timeline.
+ * Chuỗi tiến bộ theo thời gian cho Line Chart, Orbital Timeline và Lịch sử phiên học.
+ * Các phiên "Làm lại câu sai" (có `parentSessionId` hợp lệ) được gom vào `retrySessions` của phiên gốc.
  * @param sessions Danh sách phiên học.
  * @param decks Danh sách bộ đề (hoặc bản chiếu mỏng AnalyticsDeckMeta).
  * @returns Danh sách ProgressPoint sắp xếp theo thời gian hoàn thành tăng dần.
@@ -208,29 +249,41 @@ export function buildProgressSeries(
   decks: readonly (Deck | AnalyticsDeckMeta)[],
 ): ProgressPoint[] {
   const deckTitleById = new Map(decks.map((d) => [d.id, d.title]));
-  return sessions
+  const completed = sessions
     .filter((s) => s.status === "completed" && s.summary !== null)
-    .sort((a, b) => (a.completedAt ?? a.startedAt).localeCompare(b.completedAt ?? b.startedAt))
-    .map((s) => {
-      const isoDate = s.completedAt ?? s.startedAt;
-      const d = new Date(isoDate);
-      const dateLabel = Number.isNaN(d.getTime())
-        ? isoDate.slice(0, 10)
-        : `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
-      const deckTitle =
-        s.deckId === MIXED_DECK_ID
-          ? "Mistake Blitz (Tổng hợp)"
-          : (deckTitleById.get(s.deckId) ?? "Bộ đề đã xóa");
-      return {
-        id: s.id,
-        dateLabel,
-        isoDate,
-        deckTitle,
-        mode: s.mode,
-        accuracyPct: Math.round((s.summary?.accuracy ?? 0) * 100),
-        totalQuestions: s.summary?.totalQuestions ?? s.questionOrder.length,
-        correctCount: s.summary?.correctCount ?? 0,
-        totalTimeSec: Math.round((s.summary?.totalTimeMs ?? 0) / 1000),
-      };
-    });
+    .sort((a, b) => (a.completedAt ?? a.startedAt).localeCompare(b.completedAt ?? b.startedAt));
+
+  const completedIds = new Set(completed.map((s) => s.id));
+  const retriesByParent = new Map<string, RetrySessionPoint[]>();
+  const mainSessions: StudySession[] = [];
+
+  for (const s of completed) {
+    if (s.parentSessionId && completedIds.has(s.parentSessionId)) {
+      const list = retriesByParent.get(s.parentSessionId) ?? [];
+      list.push(toRetrySessionPoint(s));
+      retriesByParent.set(s.parentSessionId, list);
+    } else {
+      mainSessions.push(s);
+    }
+  }
+
+  return mainSessions.map((s) => {
+    const isoDate = s.completedAt ?? s.startedAt;
+    const deckTitle =
+      s.deckId === MIXED_DECK_ID
+        ? "Mistake Blitz (Tổng hợp)"
+        : (deckTitleById.get(s.deckId) ?? "Bộ đề đã xóa");
+    return {
+      id: s.id,
+      dateLabel: formatShortDate(isoDate),
+      isoDate,
+      deckTitle,
+      mode: s.mode,
+      accuracyPct: Math.round((s.summary?.accuracy ?? 0) * 100),
+      totalQuestions: s.summary?.totalQuestions ?? s.questionOrder.length,
+      correctCount: s.summary?.correctCount ?? 0,
+      totalTimeSec: Math.round((s.summary?.totalTimeMs ?? 0) / 1000),
+      retrySessions: retriesByParent.get(s.id) ?? [],
+    };
+  });
 }

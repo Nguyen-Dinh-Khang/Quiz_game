@@ -178,6 +178,9 @@ export function OrbitalTimeline({ items }: OrbitalTimelineProps) {
                 <span className="font-mono text-xs font-semibold text-success">
                   {activeItem.correctCount}/{activeItem.totalQuestions} câu đúng ({activeItem.accuracyPct}%)
                 </span>
+                {activeItem.retrySessions.length > 0 && (
+                  <Badge tone="neutral">↻ {activeItem.retrySessions.length} lần làm lại</Badge>
+                )}
               </div>
               <p className="truncate font-heading text-sm font-bold text-foreground">{activeItem.deckTitle}</p>
             </div>
@@ -204,6 +207,7 @@ export function OrbitalTimeline({ items }: OrbitalTimelineProps) {
             <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
               <span>
                 {item.correctCount}/{item.totalQuestions} câu • {item.totalTimeSec}s
+                {item.retrySessions.length > 0 ? ` • ↻ ${item.retrySessions.length}` : ""}
               </span>
               <Link href={`/session/${item.id}/report`} className="font-medium text-primary hover:underline">
                 Báo cáo

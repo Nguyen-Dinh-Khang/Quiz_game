@@ -38,6 +38,7 @@ describe("createStudySession", () => {
   it("tạo phiên in_progress với đủ câu theo thứ tự gốc khi không xáo trộn", () => {
     const session = createStudySession({ id: "s1", deck: makeDeck(), mode: "practice", now: NOW });
     expect(session.status).toBe("in_progress");
+    expect(session.parentSessionId).toBeNull();
     expect(session.questionOrder).toEqual(["q1", "q2", "q3", "q4"]);
     expect(session.answers).toHaveLength(4);
     expect(session.answers.every((a) => a.userAnswer === null && a.answeredAt === null)).toBe(true);
@@ -126,5 +127,17 @@ describe("getWrongQuestionIds & createRetrySession", () => {
     const { deck, session } = completedSession();
     const retry = createRetrySession({ id: "s3", deck, source: { ...session, mode: "mistake_blitz" }, now: NOW });
     expect(retry?.mode).toBe("mistake_blitz");
+  });
+
+  it("gán parentSessionId về phiên gốc kể cả khi tạo phiên làm lại nối tiếp từ phiên làm lại trước đó", () => {
+    const { deck, session } = completedSession();
+    const retry1 = createRetrySession({ id: "s2", deck, source: session, now: NOW });
+    expect(retry1?.parentSessionId).toBe("s1");
+    if (!retry1) throw new Error("Expected retry1");
+
+    const retry1Answered = applyAnswer(retry1, deck, "q2", { userAnswer: false }, NOW);
+    const retry1Done = finalizeSession(retry1Answered, deck, NOW);
+    const retry2 = createRetrySession({ id: "s3", deck, source: retry1Done, now: NOW });
+    expect(retry2?.parentSessionId).toBe("s1");
   });
 });

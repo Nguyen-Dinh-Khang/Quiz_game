@@ -116,5 +116,45 @@ describe("buildProgressSeries", () => {
     expect(series.map((p) => p.id)).toEqual(["s1", "s2"]);
     expect(series[0].accuracyPct).toBe(50);
     expect(series[1].accuracyPct).toBe(100);
+    expect(series[0].retrySessions).toEqual([]);
+  });
+
+  it("gom phiên làm lại câu sai vào retrySessions của phiên gốc, không chiếm điểm độc lập", () => {
+    const retry1: StudySession = {
+      ...makeCompletedSession("s1-r1", "2026-11-30T11:00:00.000Z", true, true),
+      parentSessionId: "s1",
+      questionOrder: ["q2"],
+      answers: [makeCompletedSession("s1-r1", "2026-11-30T11:00:00.000Z", true, true).answers[1]],
+      summary: { totalQuestions: 1, correctCount: 1, accuracy: 1, totalScore: 1, totalTimeMs: 2000, avgTimeMs: 2000 },
+    };
+    const retry2: StudySession = {
+      ...retry1,
+      id: "s1-r2",
+      startedAt: "2026-11-30T12:00:00.000Z",
+      completedAt: "2026-11-30T12:00:00.000Z",
+      updatedAt: "2026-11-30T12:00:00.000Z",
+    };
+
+    const series = buildProgressSeries([S1, retry2, retry1, S2], [DECK]);
+    expect(series.map((p) => p.id)).toEqual(["s1", "s2"]);
+    expect(series[0].retrySessions.map((r) => r.id)).toEqual(["s1-r1", "s1-r2"]);
+    expect(series[0].retrySessions[0]).toMatchObject({
+      totalQuestions: 1,
+      correctCount: 1,
+      accuracyPct: 100,
+    });
+
+    // Heatmap vẫn cộng câu làm lại
+    const heat = buildStudyHeatmap([S1, retry1], 7, "2026-12-01T12:00:00.000Z");
+    expect(heat.totalAnswered).toBe(3);
+  });
+
+  it("giữ phiên retry mồ côi ở tầng ngoài nếu phiên gốc không có trong danh sách", () => {
+    const orphanRetry: StudySession = {
+      ...makeCompletedSession("s-orphan", "2026-11-30T11:00:00.000Z", true, true),
+      parentSessionId: "missing-parent",
+    };
+    const series = buildProgressSeries([orphanRetry, S2], [DECK]);
+    expect(series.map((p) => p.id)).toEqual(["s-orphan", "s2"]);
   });
 });

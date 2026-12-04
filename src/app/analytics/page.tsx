@@ -6,9 +6,10 @@
  */
 "use client";
 
+import { useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { BarChart3, Clock, ExternalLink, TrendingUp } from "lucide-react";
+import { BarChart3, ChevronDown, ChevronUp, Clock, ExternalLink, RotateCcw, TrendingUp } from "lucide-react";
 import { OrbitalTimeline } from "@/components/charts/OrbitalTimeline";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -25,6 +26,11 @@ const ProgressLineChart = dynamic(
 
 export default function AnalyticsPage() {
   const { progressSeries, weakestTopics, loading, error } = useAnalytics("analytics");
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+
+  function toggleExpanded(sessionId: string) {
+    setExpandedIds((prev) => ({ ...prev, [sessionId]: !prev[sessionId] }));
+  }
 
   return (
     <div className="space-y-6">
@@ -116,36 +122,110 @@ export default function AnalyticsPage() {
                 Lịch sử phiên học ({progressSeries.length})
               </h2>
               <div className="space-y-2">
-                {[...progressSeries].reverse().map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/30 px-4 py-3"
-                  >
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Badge tone="neutral">{item.dateLabel}</Badge>
-                        <Badge tone={item.mode === "exam" ? "accent" : "primary"}>{item.mode}</Badge>
-                        <span className="inline-flex items-center gap-1 font-mono text-xs text-muted-foreground">
-                          <Clock className="h-3.5 w-3.5" />
-                          {item.totalTimeSec}s
-                        </span>
-                      </div>
-                      <p className="truncate text-sm font-semibold text-foreground">{item.deckTitle}</p>
-                    </div>
+                {[...progressSeries].reverse().map((item) => {
+                  const hasRetries = item.retrySessions.length > 0;
+                  const isExpanded = Boolean(expandedIds[item.id]);
 
-                    <div className="flex shrink-0 items-center gap-3">
-                      <span className="font-mono text-sm font-bold text-primary">
-                        {item.correctCount}/{item.totalQuestions} ({item.accuracyPct}%)
-                      </span>
-                      <Link href={`/session/${item.id}/report`}>
-                        <Button size="sm" variant="secondary">
-                          <ExternalLink className="h-3.5 w-3.5" />
-                          Báo cáo
-                        </Button>
-                      </Link>
+                  return (
+                    <div
+                      key={item.id}
+                      className="overflow-hidden rounded-xl border border-border bg-muted/30"
+                    >
+                      <div
+                        onClick={hasRetries ? () => toggleExpanded(item.id) : undefined}
+                        className={`flex min-w-0 flex-wrap items-center justify-between gap-3 px-4 py-3 ${
+                          hasRetries ? "cursor-pointer transition-colors hover:bg-muted/50" : ""
+                        }`}
+                      >
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge tone="neutral">{item.dateLabel}</Badge>
+                            <Badge tone={item.mode === "exam" ? "accent" : "primary"}>{item.mode}</Badge>
+                            <span className="inline-flex items-center gap-1 font-mono text-xs text-muted-foreground">
+                              <Clock className="h-3.5 w-3.5" />
+                              {item.totalTimeSec}s
+                            </span>
+                            {hasRetries && (
+                              <button
+                                type="button"
+                                aria-expanded={isExpanded}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  toggleExpanded(item.id);
+                                }}
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-accent/40 bg-accent/15 px-2.5 py-0.5 font-mono text-xs font-semibold text-accent transition-colors hover:bg-accent/25"
+                              >
+                                <RotateCcw className="h-3 w-3" />
+                                <span>{item.retrySessions.length} lần làm lại câu sai</span>
+                                {isExpanded ? (
+                                  <ChevronUp className="h-3.5 w-3.5" />
+                                ) : (
+                                  <ChevronDown className="h-3.5 w-3.5" />
+                                )}
+                              </button>
+                            )}
+                          </div>
+                          <p className="truncate text-sm font-semibold text-foreground">{item.deckTitle}</p>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-3">
+                          <span className="font-mono text-sm font-bold text-primary">
+                            {item.correctCount}/{item.totalQuestions} ({item.accuracyPct}%)
+                          </span>
+                          <Link href={`/session/${item.id}/report`} onClick={(e) => e.stopPropagation()}>
+                            <Button size="sm" variant="secondary">
+                              <ExternalLink className="h-3.5 w-3.5" />
+                              Báo cáo
+                            </Button>
+                          </Link>
+                        </div>
+                      </div>
+
+                      {hasRetries && isExpanded && (
+                        <div className="space-y-2 border-t border-border/70 bg-background/60 px-4 py-3">
+                          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                            Các lần làm lại câu sai ({item.retrySessions.length})
+                          </p>
+                          <div className="space-y-1.5">
+                            {item.retrySessions.map((retry, idx) => (
+                              <div
+                                key={retry.id}
+                                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/60 bg-card px-3 py-2 text-xs"
+                              >
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="font-heading font-semibold text-foreground">
+                                    Lần {idx + 1}
+                                  </span>
+                                  <span className="font-mono text-muted-foreground">
+                                    {retry.dateLabel}
+                                    {retry.timeLabel ? ` ${retry.timeLabel}` : ""}
+                                  </span>
+                                  <span className="inline-flex items-center gap-1 font-mono text-muted-foreground">
+                                    <Clock className="h-3 w-3" />
+                                    {retry.totalTimeSec}s
+                                  </span>
+                                </div>
+
+                                <div className="flex items-center gap-2.5">
+                                  <span className="font-mono font-semibold text-primary">
+                                    {retry.correctCount}/{retry.totalQuestions} ({retry.accuracyPct}%)
+                                  </span>
+                                  <Link
+                                    href={`/session/${retry.id}/report`}
+                                    className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                                  >
+                                    <ExternalLink className="h-3 w-3" />
+                                    Báo cáo
+                                  </Link>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </Card>
           )}

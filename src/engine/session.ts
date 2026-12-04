@@ -14,6 +14,8 @@ export interface CreateSessionParams {
   deck: Deck;
   mode: StudyMode;
   now: string;
+  /** Mã phiên gốc nếu đây là phiên làm lại câu sai. */
+  parentSessionId?: string | null;
   /** Danh sách câu cần làm (mặc định toàn bộ bộ đề). */
   questionIds?: string[];
   /** Có xáo trộn câu hỏi không (mặc định theo deck.shuffleQuestions). */
@@ -51,6 +53,7 @@ export function createStudySession(params: CreateSessionParams): StudySession {
   return {
     id: params.id,
     deckId: params.deck.id,
+    parentSessionId: params.parentSessionId ?? null,
     mode: params.mode,
     status: "in_progress",
     questionOrder,
@@ -132,11 +135,13 @@ export function createRetrySession(params: RetrySessionParams): StudySession | n
   const wrongIds = getWrongQuestionIds(params.source);
   if (wrongIds.length === 0) return null;
   const mode: StudyMode = params.source.mode === "mistake_blitz" ? "mistake_blitz" : "practice";
+  const rootParentId = params.source.parentSessionId ?? params.source.id;
   return createStudySession({
     id: params.id,
     deck: params.deck,
     mode,
     now: params.now,
+    parentSessionId: rootParentId,
     questionIds: wrongIds,
     shuffle: true,
     rng: params.rng,

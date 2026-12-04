@@ -41,6 +41,8 @@ export interface SessionSummary {
 export interface StudySession {
   id: string;
   deckId: string;
+  /** Mã phiên gốc nếu đây là phiên "Làm lại câu sai"; null hoặc undefined nếu là phiên chính thức. */
+  parentSessionId?: string | null;
   mode: StudyMode;
   status: SessionStatus;
   questionOrder: string[];

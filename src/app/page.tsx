@@ -40,7 +40,7 @@ export default function DashboardPage() {
   } = useAnalytics("dashboard");
 
   const inProgressSessions = sessions.filter((s) => s.status === "in_progress");
-  const completedSessions = sessions.filter((s) => s.status === "completed");
+  const completedSessions = sessions.filter((s) => s.status === "completed" && !s.parentSessionId);
   const deckById = new Map(decks.map((d) => [d.id, d]));
 
   const avgAccuracy =
