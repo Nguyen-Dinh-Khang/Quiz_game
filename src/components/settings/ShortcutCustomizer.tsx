@@ -7,7 +7,7 @@
  */
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { AlertCircle, Keyboard, RotateCcw } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -25,14 +25,59 @@ import {
 import { useShortcuts } from "@/hooks/useShortcuts";
 
 const GROUP_ORDER: readonly ShortcutGroup[] = ["navigation", "answer", "tools", "system"];
+const MOBILE_WIDTH_QUERY = "(max-width: 767px)";
+const TOUCH_ONLY_QUERY = "(hover: none) and (pointer: coarse)";
+const FINE_POINTER_QUERY = "(any-pointer: fine)";
+
+/**
+ * Đăng ký lắng nghe thay đổi kích thước hoặc thiết bị trỏ để tự động ẩn mục phím tắt PC trên thiết bị di động.
+ * @param callback Hàm thông báo cho React đồng bộ lại trạng thái khi media query thay đổi.
+ * @returns Hàm hủy đăng ký listener.
+ */
+function subscribeKeyboardDeviceQuery(callback: () => void): () => void {
+  const queries = [
+    window.matchMedia(MOBILE_WIDTH_QUERY),
+    window.matchMedia(TOUCH_ONLY_QUERY),
+    window.matchMedia(FINE_POINTER_QUERY),
+  ];
+  for (const mq of queries) {
+    mq.addEventListener("change", callback);
+  }
+  return () => {
+    for (const mq of queries) {
+      mq.removeEventListener("change", callback);
+    }
+  };
+}
+
+/**
+ * Kiểm tra xem thiết bị hiện tại có phải điện thoại hoặc máy thuần cảm ứng không có bàn phím/chuột rời hay không.
+ * @returns `true` nếu cần ẩn mục tùy chỉnh phím tắt PC.
+ */
+function getClientShouldHideShortcuts(): boolean {
+  const isNarrowMobile = window.matchMedia(MOBILE_WIDTH_QUERY).matches;
+  const isTouchOnly =
+    window.matchMedia(TOUCH_ONLY_QUERY).matches &&
+    !window.matchMedia(FINE_POINTER_QUERY).matches;
+  return isNarrowMobile || isTouchOnly;
+}
+
+function getServerShouldHideShortcuts(): boolean {
+  return false;
+}
 
 export function ShortcutCustomizer() {
   const { shortcuts, hasCustomShortcuts, updateShortcut, resetShortcut, resetAllShortcuts } = useShortcuts();
   const [recordingId, setRecordingId] = useState<ShortcutActionId | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const shouldHideShortcuts = useSyncExternalStore(
+    subscribeKeyboardDeviceQuery,
+    getClientShouldHideShortcuts,
+    getServerShouldHideShortcuts,
+  );
 
   useEffect(() => {
-    if (!recordingId) return;
+    if (!recordingId || shouldHideShortcuts) return;
 
     function handleCapture(e: KeyboardEvent) {
       e.preventDefault();
@@ -59,7 +104,9 @@ export function ShortcutCustomizer() {
 
     window.addEventListener("keydown", handleCapture, { capture: true });
     return () => window.removeEventListener("keydown", handleCapture, { capture: true });
-  }, [recordingId, updateShortcut]);
+  }, [recordingId, shouldHideShortcuts, updateShortcut]);
+
+  if (shouldHideShortcuts) return null;
 
   return (
     <Card id="shortcuts" className="space-y-5">

@@ -24,7 +24,7 @@ export interface StudyHeatmapProps {
 
 export function StudyHeatmap({ data }: StudyHeatmapProps) {
   return (
-    <Card className="space-y-4">
+    <Card className="flex flex-col justify-between gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="font-heading text-base font-bold text-foreground">Chuỗi ngày học (12 tuần gần nhất)</h2>
@@ -38,9 +38,9 @@ export function StudyHeatmap({ data }: StudyHeatmapProps) {
         </Badge>
       </div>
 
-      <div className="overflow-x-auto pb-1">
+      <div className="w-full pb-1">
         <div
-          className="grid w-full grid-flow-col grid-cols-12 grid-rows-7 gap-1 sm:w-max sm:grid-cols-none sm:gap-1.5"
+          className="mx-auto grid w-full grid-flow-col grid-cols-12 grid-rows-7 gap-1 sm:max-w-[488px] sm:gap-x-2.5 sm:gap-y-1.5 lg:max-w-none"
           role="img"
           aria-label={`Biểu đồ nhiệt 84 ngày học gần nhất, chuỗi hiện tại ${data.currentStreak} ngày`}
         >
@@ -48,7 +48,7 @@ export function StudyHeatmap({ data }: StudyHeatmapProps) {
             <div
               key={cell.date}
               title={`${cell.date}: ${cell.count} câu đã làm`}
-              className={`aspect-square w-full rounded-[3px] border border-border/40 sm:aspect-auto sm:h-3.5 sm:w-3.5 ${LEVEL_CLASSES[cell.level]}`}
+              className={`aspect-square w-full rounded-[3px] border border-border/40 sm:rounded-[5px] ${LEVEL_CLASSES[cell.level]}`}
             />
           ))}
         </div>
