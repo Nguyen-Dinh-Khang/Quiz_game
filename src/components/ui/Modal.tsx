@@ -32,15 +32,15 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-border bg-card p-6 text-foreground shadow-xl"
+        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-border bg-card p-4 text-foreground shadow-xl sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between gap-4 border-b border-border pb-3">
-          <h2 className="font-heading text-lg font-bold">{title}</h2>
+          <h2 className="font-heading text-base font-bold sm:text-lg">{title}</h2>
           <button
             type="button"
             onClick={onClose}

@@ -28,7 +28,9 @@ export function AppShell({ children }: AppShellProps) {
       </Suspense>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <MobileTopBar />
+        <Suspense fallback={<header className="sticky top-0 z-30 h-14 border-b border-border bg-card lg:hidden" />}>
+          <MobileTopBar />
+        </Suspense>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:pb-10">
           {children}
         </main>

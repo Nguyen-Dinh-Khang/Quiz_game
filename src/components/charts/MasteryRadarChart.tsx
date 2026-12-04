@@ -5,6 +5,7 @@
  */
 "use client";
 
+import { useSyncExternalStore } from "react";
 import {
   PolarAngleAxis,
   PolarGrid,
@@ -17,11 +18,29 @@ import {
 import { Card } from "@/components/ui/Card";
 import type { TagMasteryPoint } from "@/engine/analytics";
 
+const MOBILE_MEDIA_QUERY = "(max-width: 639px)";
+
+function subscribeMobileQuery(callback: () => void): () => void {
+  const mq = window.matchMedia(MOBILE_MEDIA_QUERY);
+  mq.addEventListener("change", callback);
+  return () => mq.removeEventListener("change", callback);
+}
+
+function getClientIsMobile(): boolean {
+  return window.matchMedia(MOBILE_MEDIA_QUERY).matches;
+}
+
+function getServerIsMobile(): boolean {
+  return false;
+}
+
 export interface MasteryRadarChartProps {
   data: TagMasteryPoint[];
 }
 
 export function MasteryRadarChart({ data }: MasteryRadarChartProps) {
+  const isMobile = useSyncExternalStore(subscribeMobileQuery, getClientIsMobile, getServerIsMobile);
+
   return (
     <Card className="space-y-3">
       <div>
@@ -36,10 +55,31 @@ export function MasteryRadarChart({ data }: MasteryRadarChartProps) {
       ) : (
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <RadarChart data={data} cx="50%" cy="50%" outerRadius="72%">
+            <RadarChart
+              data={data}
+              cx="50%"
+              cy="50%"
+              outerRadius={isMobile ? "52%" : "72%"}
+              margin={isMobile ? { top: 8, right: 28, bottom: 8, left: 28 } : undefined}
+            >
               <PolarGrid stroke="var(--color-border)" />
-              <PolarAngleAxis dataKey="tag" tick={{ fill: "var(--color-foreground)", fontSize: 12 }} />
-              <PolarRadiusAxis angle={30} domain={[0, 100]} tick={{ fill: "var(--color-muted-foreground)", fontSize: 10 }} />
+              <PolarAngleAxis
+                dataKey="tag"
+                tick={{ fill: "var(--color-foreground)", fontSize: isMobile ? 10 : 12 }}
+                tickFormatter={
+                  isMobile
+                    ? (val: unknown) => {
+                        const text = String(val ?? "");
+                        return text.length > 13 ? `${text.slice(0, 12)}…` : text;
+                      }
+                    : undefined
+                }
+              />
+              <PolarRadiusAxis
+                angle={30}
+                domain={[0, 100]}
+                tick={isMobile ? false : { fill: "var(--color-muted-foreground)", fontSize: 10 }}
+              />
               <Tooltip
                 contentStyle={{
                   backgroundColor: "var(--color-card)",

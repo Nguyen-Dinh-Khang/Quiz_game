@@ -131,19 +131,24 @@ export default function LibraryPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" onClick={() => void importSampleDeck()}>
-            <Sparkles className="h-4 w-4 text-accent" />
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+          <Button
+            variant="secondary"
+            className="w-full whitespace-nowrap max-sm:px-2.5 max-sm:text-[13px] sm:w-auto"
+            onClick={() => void importSampleDeck()}
+          >
+            <Sparkles className="h-4 w-4 shrink-0 text-accent" />
             Nạp bộ đề mẫu
           </Button>
           <Button
             variant="primary"
+            className="w-full whitespace-nowrap max-sm:px-2.5 max-sm:text-[13px] sm:w-auto"
             onClick={() => {
               resetImportState();
               setImportOpen(true);
             }}
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="h-4 w-4 shrink-0" />
             Nạp JSON mới
           </Button>
         </div>
@@ -246,26 +251,32 @@ export default function LibraryPage() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-2 border-t border-border pt-3">
+              <div className="grid grid-cols-2 gap-2 border-t border-border pt-3 sm:flex sm:flex-wrap">
                 <Button
                   variant="primary"
                   size="sm"
-                  className="flex-1"
+                  className="w-full whitespace-nowrap sm:w-auto sm:flex-1"
                   disabled={startingKey !== null}
                   onClick={() => void handleStart(deck, "practice")}
                 >
-                  <Play className="h-4 w-4" />
+                  <Play className="h-4 w-4 shrink-0" />
                   {startingKey === `${deck.id}:practice` ? "Đang mở..." : "Luyện tập"}
                 </Button>
                 <Button
                   variant="accent"
                   size="sm"
-                  className="flex-1"
+                  className="w-full whitespace-nowrap sm:w-auto sm:flex-1"
                   disabled={startingKey !== null}
                   onClick={() => void handleStart(deck, "exam")}
                 >
-                  <Timer className="h-4 w-4" />
-                  {startingKey === `${deck.id}:exam` ? "Đang mở..." : "Thi thử (Exam)"}
+                  <Timer className="h-4 w-4 shrink-0" />
+                  {startingKey === `${deck.id}:exam` ? (
+                    "Đang mở..."
+                  ) : (
+                    <>
+                      Thi thử<span className="hidden sm:inline"> (Exam)</span>
+                    </>
+                  )}
                 </Button>
               </div>
             </Card>
@@ -276,7 +287,7 @@ export default function LibraryPage() {
       {/* Modal nạp JSON */}
       <Modal open={importOpen} title="Nạp bộ đề JSON (schemaVersion 1.0)" onClose={() => setImportOpen(false)}>
         <div className="space-y-4">
-          <div className="grid grid-cols-3 gap-2 rounded-xl bg-muted p-1">
+          <div className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1 sm:gap-2">
             {(
               [
                 { id: "file", label: "Tải file", icon: FileJson },
@@ -294,12 +305,12 @@ export default function LibraryPage() {
                     setActiveTab(tab.id);
                     resetImportState();
                   }}
-                  className={`flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors ${
+                  className={`flex min-h-11 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-xs font-medium transition-colors sm:min-h-10 sm:flex-row sm:gap-2 sm:px-2 sm:py-0 sm:text-sm ${
                     active ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  <Icon className="h-4 w-4" />
-                  <span>{tab.label}</span>
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span className="whitespace-nowrap">{tab.label}</span>
                 </button>
               );
             })}

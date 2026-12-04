@@ -72,8 +72,8 @@ export default function DashboardPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/library">
-            <Button variant="primary">
+          <Link href="/library" className="w-full sm:w-auto">
+            <Button variant="primary" className="w-full sm:w-auto">
               <BookOpen className="h-4 w-4" />
               Mở Thư viện Bộ đề
             </Button>
@@ -88,29 +88,40 @@ export default function DashboardPage() {
       )}
 
       {/* 3 thẻ số liệu nhanh */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Card>
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Bộ đề trong máy</p>
-          <p className="mt-2 font-mono text-3xl font-bold text-primary">
+      <div className="grid grid-cols-3 gap-2 sm:gap-4">
+        <Card className="text-center max-sm:p-3 sm:text-left">
+          <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground sm:text-xs">
+            <span className="sm:hidden">Bộ đề</span>
+            <span className="hidden sm:inline">Bộ đề trong máy</span>
+          </p>
+          <p className="mt-1 font-mono text-2xl font-bold text-primary sm:mt-2 sm:text-3xl">
             {loading ? "—" : decks.length}
           </p>
-          <p className="mt-1 text-xs text-muted-foreground">Lưu cục bộ trong IndexedDB</p>
+          <p className="mt-1 hidden text-xs text-muted-foreground sm:block">Lưu cục bộ trong IndexedDB</p>
         </Card>
-        <Card>
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Phiên đã hoàn thành</p>
-          <p className="mt-2 font-mono text-3xl font-bold text-foreground">
+        <Card className="text-center max-sm:p-3 sm:text-left">
+          <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground sm:text-xs">
+            <span className="sm:hidden">Đã xong</span>
+            <span className="hidden sm:inline">Phiên đã hoàn thành</span>
+          </p>
+          <p className="mt-1 font-mono text-2xl font-bold text-foreground sm:mt-2 sm:text-3xl">
             {loading ? "—" : completedSessions.length}
           </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {inProgressSessions.length} phiên đang làm dở
+          <p className="mt-0.5 text-[10px] text-muted-foreground sm:mt-1 sm:text-xs">
+            {inProgressSessions.length}{" "}
+            <span className="sm:hidden">đang làm</span>
+            <span className="hidden sm:inline">phiên đang làm dở</span>
           </p>
         </Card>
-        <Card>
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Độ chính xác TB</p>
-          <p className="mt-2 font-mono text-3xl font-bold text-success">
+        <Card className="text-center max-sm:p-3 sm:text-left">
+          <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground sm:text-xs">
+            <span className="sm:hidden">Chính xác</span>
+            <span className="hidden sm:inline">Độ chính xác TB</span>
+          </p>
+          <p className="mt-1 font-mono text-2xl font-bold text-success sm:mt-2 sm:text-3xl">
             {loading ? "—" : `${avgAccuracy}%`}
           </p>
-          <p className="mt-1 text-xs text-muted-foreground">Trên các phiên đã nộp bài</p>
+          <p className="mt-1 hidden text-xs text-muted-foreground sm:block">Trên các phiên đã nộp bài</p>
         </Card>
       </div>
 
@@ -128,8 +139,8 @@ export default function DashboardPage() {
               Luyện lại ngẫu nhiên theo cơ chế Mistake Graduation (đúng liên tiếp 2 lần để xóa lỗ hổng).
             </p>
           </div>
-          <Link href="/mistakes" className="shrink-0">
-            <Button variant="accent">
+          <Link href="/mistakes" className="w-full shrink-0 sm:w-auto">
+            <Button variant="accent" className="w-full sm:w-auto">
               Vào Trung tâm Câu sai
               <ArrowRight className="h-4 w-4" />
             </Button>
@@ -149,7 +160,7 @@ export default function DashboardPage() {
               Thư viện chưa có bộ đề nào. Bạn có thể nạp sẵn bộ đề mẫu v1.0 để trải nghiệm ngay.
             </p>
           </div>
-          <Button variant="accent" onClick={handleQuickStartSample}>
+          <Button variant="accent" className="w-full sm:w-auto" onClick={handleQuickStartSample}>
             <Play className="h-4 w-4" />
             Nạp &amp; Làm thử ngay
           </Button>
@@ -171,7 +182,10 @@ export default function DashboardPage() {
               const deck = deckById.get(session.deckId);
               const answeredCount = session.answers.filter((a) => a.userAnswer !== null).length;
               return (
-                <Card key={session.id} className="flex min-w-0 items-center justify-between gap-3">
+                <Card
+                  key={session.id}
+                  className="flex min-w-0 flex-col gap-3 max-sm:p-4 sm:flex-row sm:items-center sm:justify-between"
+                >
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge tone="accent">
@@ -185,12 +199,12 @@ export default function DashboardPage() {
                         {answeredCount}/{session.questionOrder.length} câu
                       </span>
                     </div>
-                    <p className="truncate font-heading font-semibold text-foreground">
+                    <p className="line-clamp-2 font-heading text-sm font-semibold text-foreground sm:truncate sm:text-base">
                       {deck?.title ?? (session.deckId === "mixed" ? "Mistake Blitz (Tổng hợp)" : "Bộ đề đã xóa")}
                     </p>
                   </div>
-                  <Link href={`/session/${session.id}`} className="shrink-0">
-                    <Button variant="primary" size="sm">
+                  <Link href={`/session/${session.id}`} className="w-full shrink-0 sm:w-auto">
+                    <Button variant="primary" size="sm" className="w-full sm:w-auto">
                       Tiếp tục
                       <ArrowRight className="h-4 w-4" />
                     </Button>

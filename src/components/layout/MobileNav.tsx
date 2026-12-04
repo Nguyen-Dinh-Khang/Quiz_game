@@ -7,7 +7,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { GraduationCap } from "lucide-react";
+import { GraduationCap, Settings } from "lucide-react";
 import { NAV_ITEMS } from "./nav-items";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -16,7 +16,14 @@ function isActivePath(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+function isActiveStudySession(pathname: string): boolean {
+  return /^\/session\/[^/]+$/.test(pathname);
+}
+
 export function MobileTopBar() {
+  const pathname = usePathname();
+  const onSettings = isActivePath(pathname, "/settings");
+
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-card px-4 lg:hidden">
       <Link href="/" className="flex items-center gap-2.5">
@@ -25,13 +32,29 @@ export function MobileTopBar() {
         </div>
         <span className="font-heading text-base font-bold text-foreground">Quiz Mastery</span>
       </Link>
-      <ThemeToggle compact />
+      <div className="flex items-center gap-2">
+        <Link
+          href="/settings"
+          aria-label="Cài đặt"
+          aria-current={onSettings ? "page" : undefined}
+          className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+            onSettings
+              ? "border-primary bg-primary/10 text-primary"
+              : "border-border bg-card text-foreground hover:bg-muted"
+          }`}
+        >
+          <Settings className="h-4 w-4" />
+        </Link>
+        <ThemeToggle compact />
+      </div>
     </header>
   );
 }
 
 export function MobileBottomNav() {
   const pathname = usePathname();
+  if (isActiveStudySession(pathname)) return null;
+
   // Hiển thị 5 mục chính vừa khít chiều ngang 375px với touch target >= 44px
   const visibleItems = NAV_ITEMS.slice(0, 5);
 

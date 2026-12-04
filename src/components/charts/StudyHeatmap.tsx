@@ -40,8 +40,7 @@ export function StudyHeatmap({ data }: StudyHeatmapProps) {
 
       <div className="overflow-x-auto pb-1">
         <div
-          className="grid grid-flow-col grid-rows-7 gap-1.5"
-          style={{ width: "max-content" }}
+          className="grid w-full grid-flow-col grid-cols-12 grid-rows-7 gap-1 sm:w-max sm:grid-cols-none sm:gap-1.5"
           role="img"
           aria-label={`Biểu đồ nhiệt 84 ngày học gần nhất, chuỗi hiện tại ${data.currentStreak} ngày`}
         >
@@ -49,7 +48,7 @@ export function StudyHeatmap({ data }: StudyHeatmapProps) {
             <div
               key={cell.date}
               title={`${cell.date}: ${cell.count} câu đã làm`}
-              className={`h-3.5 w-3.5 rounded-[3px] border border-border/40 ${LEVEL_CLASSES[cell.level]}`}
+              className={`aspect-square w-full rounded-[3px] border border-border/40 sm:aspect-auto sm:h-3.5 sm:w-3.5 ${LEVEL_CLASSES[cell.level]}`}
             />
           ))}
         </div>
