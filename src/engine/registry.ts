@@ -1,6 +1,6 @@
 /**
  * TÊN FILE: registry.ts
- * CÔNG DỤNG: QuestionTypeRegistry — nơi đăng ký duy nhất đầy đủ 10 thể loại câu hỏi (Plugin-First).
+ * CÔNG DỤNG: QuestionTypeRegistry — nơi đăng ký duy nhất đầy đủ 14 thể loại câu hỏi thực chiến (Plugin-First).
  *            Bọc mỗi plugin thành dạng "xóa kiểu" an toàn: tự parse câu hỏi + kiểm tra kiểu đáp án trước khi chấm.
  * PHẠM VI DÙNG: Engine validator/grader; UI tra cứu nhãn thể loại.
  */
@@ -14,9 +14,13 @@ import { fillBlankType } from "./question-types/fill-blank";
 import { matchingType } from "./question-types/matching";
 import { orderingType } from "./question-types/ordering";
 import { dropdownClozeType } from "./question-types/dropdown-cloze";
-import { shortAnswerType } from "./question-types/short-answer";
 import { flashcardType } from "./question-types/flashcard";
 import { numericType } from "./question-types/numeric";
+import { spotTheErrorType } from "./question-types/spot-the-error";
+import { bucketSortType } from "./question-types/bucket-sort";
+import { comparisonMatrixType } from "./question-types/comparison-matrix";
+import { hotspotType } from "./question-types/hotspot";
+import { parsonsBlocksType } from "./question-types/parsons-blocks";
 
 const registry = new Map<string, RegisteredQuestionType>();
 
@@ -82,10 +86,16 @@ registerQuestionType(multiChoiceType);
 registerQuestionType(trueFalseType);
 registerQuestionType(fillBlankType);
 
-// 6 thể loại mở rộng
+// 5 thể loại mở rộng
 registerQuestionType(matchingType);
 registerQuestionType(orderingType);
 registerQuestionType(dropdownClozeType);
-registerQuestionType(shortAnswerType);
 registerQuestionType(flashcardType);
 registerQuestionType(numericType);
+
+// 5 thể loại sáng tạo mới
+registerQuestionType(spotTheErrorType);
+registerQuestionType(bucketSortType);
+registerQuestionType(comparisonMatrixType);
+registerQuestionType(hotspotType);
+registerQuestionType(parsonsBlocksType);

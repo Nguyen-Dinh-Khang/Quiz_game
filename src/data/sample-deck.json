@@ -2,8 +2,8 @@
   "schemaVersion": "1.0",
   "meta": {
     "id": "sample-core-web-cs",
-    "title": "Nền tảng Khoa học Máy tính & Web (Đủ 10 thể loại v1.0)",
-    "description": "Bộ đề mẫu chuẩn v1.0 bao phủ đầy đủ 10 thể loại câu hỏi (4 cốt lõi + 6 mở rộng), tích hợp Markdown, công thức toán KaTeX và Code Block.",
+    "title": "Nền tảng Khoa học Máy tính & Web (Đủ 14 thể loại v1.0)",
+    "description": "Bộ đề mẫu chuẩn v1.0 bao phủ đầy đủ 14 thể loại câu hỏi thực chiến (4 cốt lõi + 5 mở rộng + 5 sáng tạo mới), tích hợp Markdown, công thức toán KaTeX, Code Block và Sơ đồ SVG offline.",
     "subject": "Khoa học Máy tính",
     "tags": ["HTTP", "Thuật toán", "JavaScript", "Cơ sở dữ liệu", "Toán học"],
     "defaultTimeLimitSec": 900,
@@ -24,7 +24,7 @@
       ],
       "answer": "c",
       "hint": "Nhóm mã 4xx biểu thị lỗi từ phía client; mã cần tìm rất quen thuộc khi gõ sai URL.",
-      "explanation": "`404 Not Found` cho biết máy chủ không tìm thấy tài nguyên tương ứng với đường dẫn được yêu cầu."
+      "explanation": "`404 Not Found` cho biết máy chủ không tìm thấy tài nguyên tương ứng với đường dẫn được yêu cầu. Trong khi đó, `200` là thành công, `401` là chưa xác thực và `500` là lỗi nội bộ server."
     },
     {
       "id": "q2",
@@ -41,7 +41,7 @@
       "answer": ["a", "c"],
       "partialCredit": true,
       "hint": "Loại trừ các thuật toán chỉ dùng 2 vòng lặp lồng nhau $O(n^2)$.",
-      "explanation": "Merge Sort luôn đạt $O(n \\log n)$, còn Quick Sort đạt $O(n \\log n)$ trung bình. Bubble Sort và Insertion Sort có độ phức tạp trung bình $O(n^2)$."
+      "explanation": "Merge Sort luôn đạt $O(n \\log n)$, còn Quick Sort đạt $O(n \\log n)$ trung bình nhờ chia để trị. Bubble Sort và Insertion Sort có độ phức tạp trung bình $O(n^2)$."
     },
     {
       "id": "q3",
@@ -51,7 +51,7 @@
       "prompt": "Trong JavaScript, đoạn mã sau chạy **không báo lỗi**:\n\n```js\nconst user = { name: 'An' };\nuser.name = 'Bình';\n```",
       "answer": true,
       "hint": "Phân biệt giữa việc gán lại tham chiếu (`binding`) và thay đổi thuộc tính bên trong object.",
-      "explanation": "Đúng. `const` chỉ cố định tham chiếu của biến tới ô nhớ; muốn khóa cả nội dung object cần dùng `Object.freeze()`."
+      "explanation": "Đúng. `const` chỉ cố định tham chiếu của biến tới ô nhớ nên không thể gán `user = {}`, còn việc thay đổi thuộc tính bên trong object vẫn hợp lệ; muốn khóa nội dung object cần `Object.freeze()`."
     },
     {
       "id": "q4",
@@ -64,7 +64,7 @@
         { "index": 2, "accepted": ["O(n)", "O(N)"] }
       ],
       "hint": "Tên thuật toán gắn với hai nhà thống kê học; duyệt mảng đúng một lần từ cuối về đầu.",
-      "explanation": "Fisher-Yates duyệt ngược mảng 1 lượt với độ phức tạp $O(n)$ và đảm bảo mọi hoán vị có xác suất $\\frac{1}{n!}$."
+      "explanation": "Fisher-Yates duyệt ngược mảng 1 lượt với độ phức tạp $O(n)$ và đảm bảo mọi hoán vị có xác suất $\\frac{1}{n!}$, tránh thiên lệch vị trí."
     },
     {
       "id": "q5",
@@ -77,8 +77,8 @@
         { "id": "p2", "left": "HTTPS", "right": "443" },
         { "id": "p3", "left": "SSH", "right": "22" }
       ],
-      "hint": "HTTP thường chạy ở cổng 80, bản bảo mật TLS là 443.",
-      "explanation": "Cổng chuẩn theo IANA: HTTP = `80`, HTTPS = `443`, SSH = `22`."
+      "hint": "HTTP chạy ở cổng 80, bản bảo mật TLS là 443.",
+      "explanation": "Cổng chuẩn theo quy ước IANA: HTTP = `80`, HTTPS = `443`, SSH = `22`."
     },
     {
       "id": "q6",
@@ -92,45 +92,33 @@
         "Client gửi gói ACK xác nhận thiết lập kết nối"
       ],
       "hint": "Luôn bắt đầu bằng gói `SYN` từ phía Client.",
-      "explanation": "Thứ tự chuẩn của TCP 3-way handshake là `SYN` → `SYN-ACK` → `ACK`."
+      "explanation": "Thứ tự chuẩn của TCP 3-way handshake là `SYN` → `SYN-ACK` → `ACK` để hai bên đồng bộ số thứ tự gói tin trước khi truyền dữ liệu."
     },
     {
       "id": "q7",
       "type": "dropdown_cloze",
       "difficulty": "easy",
       "tags": ["Cơ sở dữ liệu"],
-      "prompt": "Trong kiến trúc Local-First, dữ liệu được ghi ngay vào {{1}} trên trình duyệt để đạt độ trễ 0ms, sau đó đồng bộ phần thay đổi mới nhất bằng cơ chế {{2}}.",
+      "prompt": "Trong kiến trúc Local-First, dữ liệu được ghi ngay vào {{1}} trên trình duyệt để đạt độ trễ ~0ms, sau đó đồng bộ phần thay đổi mới nhất bằng cơ chế {{2}}.",
       "blanks": [
         { "index": 1, "options": ["IndexedDB", "Cookie", "DNS"], "answer": "IndexedDB" },
         { "index": 2, "options": ["Delta Sync", "FTP", "Telnet"], "answer": "Delta Sync" }
       ],
-      "hint": "Cơ sở dữ liệu bất đồng bộ tích hợp sẵn trong trình duyệt và kỹ thuật đồng bộ chỉ truyền phần mới thay đổi.",
-      "explanation": "IndexedDB lưu trữ bền vững cục bộ, còn Delta Sync chỉ đẩy/kéo các bản ghi có `updatedAt > lastSyncedAt`."
+      "hint": "Cơ sở dữ liệu bất đồng bộ tích hợp sẵn trong trình duyệt và kỹ thuật chỉ truyền phần dữ liệu thay đổi.",
+      "explanation": "IndexedDB lưu trữ bền vững cục bộ trên trình duyệt (Cookie quá nhỏ, DNS là phân giải tên miền), còn Delta Sync chỉ đẩy/kéo các bản ghi có `updatedAt > lastSyncedAt`."
     },
     {
       "id": "q8",
-      "type": "short_answer",
-      "difficulty": "medium",
-      "tags": ["Cơ sở dữ liệu"],
-      "prompt": "Vì sao hệ thống đồng bộ đa thiết bị nên dùng **xóa mềm (`deletedAt`)** thay vì xóa cứng ngay lập tức?",
-      "sampleAnswer": "Dùng xóa mềm (`deletedAt`) giúp giữ lại dấu vết xóa để các thiết bị khác khi online lại nhận được sự kiện xóa và ẩn bản ghi tương ứng.",
-      "requiredKeywords": ["deletedAt", "thiết bị"],
-      "gradingMode": "keyword",
-      "hint": "Hãy nhắc tới trường `deletedAt` và cách đồng bộ sang các `thiết bị` khác.",
-      "explanation": "Nếu xóa cứng bản ghi ở máy A, máy B đang offline sẽ không biết bản ghi đó từng bị xóa khi đồng bộ lại."
-    },
-    {
-      "id": "q9",
       "type": "flashcard",
       "difficulty": "easy",
       "tags": ["Thuật toán"],
       "prompt": "Độ phức tạp thời gian của thuật toán **Tìm kiếm nhị phân (Binary Search)** trên mảng đã sắp xếp kích thước $n$ là gì?",
       "back": "$O(\\log n)$ — mỗi bước loại bỏ một nửa không gian tìm kiếm.",
       "hint": "Mỗi lần so sánh phần tử giữa, số phần tử còn lại giảm đi một nửa.",
-      "explanation": "Sau $k$ bước kích thước mảng còn $n / 2^k = 1 \\Rightarrow k = \\log_2 n$."
+      "explanation": "Sau $k$ bước kích thước mảng còn $n / 2^k = 1 \\Rightarrow k = \\log_2 n$, nên tìm kiếm nhị phân có độ phức tạp $O(\\log n)$."
     },
     {
-      "id": "q10",
+      "id": "q9",
       "type": "numeric",
       "difficulty": "easy",
       "tags": ["Toán học"],
@@ -140,6 +128,95 @@
       "unit": "cm²",
       "hint": "Lấy $\\pi \\approx 3.1416$, nhân với $2^2 = 4$.",
       "explanation": "$S = \\pi \\times 2^2 = 4\\pi \\approx 12.566 \\approx 12.57\\text{ cm}^2$."
+    },
+    {
+      "id": "q10",
+      "type": "spot_the_error",
+      "difficulty": "medium",
+      "tags": ["JavaScript"],
+      "prompt": "Đoạn mã tính tổng các phần tử trong mảng `nums` dưới đây bị lỗi vượt quá chỉ số mảng (**off-by-one**). Bấm chọn dòng chứa lỗi:",
+      "layout": "lines",
+      "segments": [
+        { "id": "s1", "text": "`function sumArray(nums) {`" },
+        { "id": "s2", "text": "`  let total = 0;`" },
+        { "id": "s3", "text": "`  for (let i = 0; i <= nums.length; i++) {`" },
+        { "id": "s4", "text": "`    total += nums[i];`" },
+        { "id": "s5", "text": "`  } return total;`" }
+      ],
+      "errorIds": ["s3"],
+      "correction": "Đổi `i <= nums.length` thành `i < nums.length` vì chỉ số hợp lệ chạy từ `0` tới `nums.length - 1`.",
+      "hint": "Kiểm tra điều kiện dừng của vòng lặp `for` ở dòng 3.",
+      "explanation": "Mảng độ dài $n$ có chỉ số từ $0$ đến $n - 1$. Khi dùng `i <= nums.length`, ở vòng lặp cuối `nums[nums.length]` trả về `undefined`, khiến `total + undefined` ra `NaN`."
+    },
+    {
+      "id": "q11",
+      "type": "bucket_sort",
+      "difficulty": "medium",
+      "tags": ["HTTP"],
+      "prompt": "Phân loại các đặc điểm sau vào đúng giao thức tầng Giao vận (**TCP** hoặc **UDP**):",
+      "buckets": [
+        { "id": "tcp", "label": "TCP (Tin cậy)" },
+        { "id": "udp", "label": "UDP (Tốc độ cao)" }
+      ],
+      "items": [
+        { "id": "i1", "text": "Bắt tay 3 bước trước khi truyền dữ liệu", "bucketId": "tcp" },
+        { "id": "i2", "text": "Đảm bảo gói tin đến đúng thứ tự, không thất lạc", "bucketId": "tcp" },
+        { "id": "i3", "text": "Không thiết lập kết nối, độ trễ thấp cho livestream/game", "bucketId": "udp" },
+        { "id": "i4", "text": "Header gọn nhẹ 8 byte, chấp nhận mất gói nhỏ", "bucketId": "udp" }
+      ],
+      "hint": "TCP ưu tiên độ tin cậy và thứ tự; UDP ưu tiên tốc độ và độ trễ thấp.",
+      "explanation": "TCP thiết lập kết nối bằng 3-way handshake và truyền lại gói mất nên đảm bảo tin cậy. UDP truyền không kết nối với header 8 byte tối giản, phù hợp truyền phát trực tiếp."
+    },
+    {
+      "id": "q12",
+      "type": "comparison_matrix",
+      "difficulty": "medium",
+      "tags": ["JavaScript"],
+      "prompt": "Đánh dấu vào các ô **đúng** khi so sánh 3 từ khóa khai báo biến `var`, `let`, `const` trong JavaScript:",
+      "rows": [
+        { "id": "var", "label": "`var`" },
+        { "id": "let", "label": "`let`" },
+        { "id": "const", "label": "`const`" }
+      ],
+      "columns": [
+        { "id": "block", "label": "Block-scoped (`{ }`)" },
+        { "id": "reassign", "label": "Gán lại giá trị được" }
+      ],
+      "correctCells": ["var::reassign", "let::block", "let::reassign", "const::block"],
+      "hint": "`var` có phạm vi hàm (function-scoped), còn `const` khóa gán lại tham chiếu.",
+      "explanation": "`let` và `const` đều có phạm vi khối (`{ }`), còn `var` là function-scoped. Về gán lại giá trị, `var` và `let` gán lại được, còn `const` sẽ báo `TypeError` nếu gán lại biến."
+    },
+    {
+      "id": "q13",
+      "type": "hotspot",
+      "difficulty": "easy",
+      "tags": ["HTTP"],
+      "prompt": "Trong sơ đồ kiến trúc dưới đây, hãy **chạm trực tiếp vào thành phần Load Balancer** đứng giữa để phân tải lưu lượng:",
+      "imageUrl": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 260'><rect width='600' height='260' rx='16' fill='%23f8fafc'/><line x1='150' y1='130' x2='240' y2='130' stroke='%2394a3b8' stroke-width='3'/><line x1='360' y1='130' x2='440' y2='70' stroke='%2394a3b8' stroke-width='3'/><line x1='360' y1='130' x2='440' y2='190' stroke='%2394a3b8' stroke-width='3'/><rect x='40' y='95' width='110' height='70' rx='12' fill='%23e2e8f0' stroke='%23475569' stroke-width='2'/><text x='95' y='135' text-anchor='middle' font-family='sans-serif' font-size='15' font-weight='bold' fill='%230f172a'>Client</text><rect x='240' y='88' width='120' height='84' rx='14' fill='%23ccfbf1' stroke='%230d9488' stroke-width='2.5'/><text x='300' y='126' text-anchor='middle' font-family='sans-serif' font-size='14' font-weight='bold' fill='%23134e4a'>Load</text><text x='300' y='146' text-anchor='middle' font-family='sans-serif' font-size='14' font-weight='bold' fill='%23134e4a'>Balancer</text><rect x='440' y='35' width='120' height='68' rx='12' fill='%23fef3c7' stroke='%23d97706' stroke-width='2'/><text x='500' y='74' text-anchor='middle' font-family='sans-serif' font-size='14' font-weight='bold' fill='%2378350f'>Server A</text><rect x='440' y='157' width='120' height='68' rx='12' fill='%23fef3c7' stroke='%23d97706' stroke-width='2'/><text x='500' y='196' text-anchor='middle' font-family='sans-serif' font-size='14' font-weight='bold' fill='%2378350f'>Server B</text></svg>",
+      "imageAlt": "Sơ đồ Client kết nối qua Load Balancer tới Server A và Server B",
+      "targets": [
+        { "id": "lb", "label": "Load Balancer", "x": 50, "y": 50, "radius": 15 }
+      ],
+      "hint": "Thành phần nằm ở chính giữa sơ đồ, điều phối request từ Client tới Server A và Server B.",
+      "explanation": "Load Balancer nằm ở giữa Client và cụm Server phía sau để chia đều lưu lượng và tránh quá tải đơn điểm; Server A/B là máy chủ xử lý nghiệp vụ."
+    },
+    {
+      "id": "q14",
+      "type": "parsons_blocks",
+      "difficulty": "hard",
+      "tags": ["Cơ sở dữ liệu"],
+      "prompt": "Lắp ghép **3 bước đúng thứ tự** của quy trình đồng bộ **Delta Sync 2 chiều** trong Local-First (bỏ qua 2 bước mồi nhử sai):",
+      "solution": [
+        "Ghi thay đổi ngay vào IndexedDB với trạng thái `pending`",
+        "Đẩy các bản ghi `pending` lên `/api/sync` và kéo về bản ghi có `updatedAt > lastSyncedAt`",
+        "Hợp nhất dữ liệu mới (Last-Write-Wins) và đổi trạng thái cục bộ thành `synced`"
+      ],
+      "distractors": [
+        "Xóa toàn bộ IndexedDB trước mỗi lần mở trang rồi tải lại từ MongoDB",
+        "Lưu mật khẩu kết nối `MONGODB_URI` trực tiếp vào `localStorage` để client tự truy vấn"
+      ],
+      "hint": "Local-First luôn ghi vào máy trước, đồng bộ phần chênh lệch (Delta) sau và tuyệt đối không xóa sạch DB hay lộ chuỗi kết nối.",
+      "explanation": "Delta Sync giúp phản hồi 0ms nhờ ghi IndexedDB trước, chỉ truyền bản ghi thay đổi qua `/api/sync`, không tải lại toàn bộ DB và không bao giờ đưa `MONGODB_URI` xuống client."
     }
   ]
 }

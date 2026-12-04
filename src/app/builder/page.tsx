@@ -114,9 +114,13 @@ LƯU Ý HỢP ĐỒNG CÁC DẠNG KHÁC:
 - matching: "pairs": [{"id": "p1", "left": "A", "right": "B"}]
 - ordering: "items": ["Bước 1", "Bước 2", "Bước 3"]
 - dropdown_cloze: "prompt" chứa {{1}}; "blanks": [{"index": 1, "options": ["A","B"], "answer": "A"}]
-- short_answer: "sampleAnswer": "...", "requiredKeywords": ["từ khóa"], "gradingMode": "keyword"
 - flashcard: "back": "Nội dung mặt sau"
-- numeric: "answer": 3.14, "tolerance": 0.01, "unit": "cm"`;
+- numeric: "answer": 3.14, "tolerance": 0.01, "unit": "cm"
+- spot_the_error: "segments": [{"id":"s1","text":"..."}], "layout": "lines", "errorIds": ["s1"], "correction": "..."
+- bucket_sort: "buckets": [{"id":"b1","label":"Nhóm A"}], "items": [{"id":"i1","text":"Thẻ 1","bucketId":"b1"}]
+- comparison_matrix: "rows": [{"id":"r1","label":"..."}], "columns": [{"id":"c1","label":"..."}], "correctCells": ["r1::c1"]
+- hotspot: "imageUrl": "...", "targets": [{"id":"t1","label":"...","x":50,"y":50,"radius":12}]
+- parsons_blocks: "solution": ["Bước đúng 1", "Bước đúng 2"], "distractors": ["Mảnh nhiễu sai"]`;
 }
 
 export default function BuilderPage() {

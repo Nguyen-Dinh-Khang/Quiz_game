@@ -1,8 +1,8 @@
 /**
  * TÊN FILE: question.ts
- * CÔNG DỤNG: Định nghĩa Zod schema + TypeScript type cho đầy đủ 10 thể loại câu hỏi chuẩn v1.0
- *            (4 cốt lõi + 6 mở rộng), kiểu đáp án người dùng (AnswerValue) và kết quả chấm điểm (GradeResult).
- * PHẠM VI DÙNG: Tầng Engine (registry, validator, grader), Storage và 10 Renderer plugins.
+ * CÔNG DỤNG: Định nghĩa Zod schema + TypeScript type cho đầy đủ 14 thể loại câu hỏi thực chiến chuẩn v1.0
+ *            (4 cốt lõi + 5 mở rộng + 5 sáng tạo mới), kiểu đáp án người dùng (AnswerValue) và kết quả chấm điểm (GradeResult).
+ * PHẠM VI DÙNG: Tầng Engine (registry, validator, grader), Storage và 14 Renderer plugins.
  */
 import { z } from "zod";
 
@@ -16,21 +16,34 @@ export const CORE_QUESTION_TYPES = [
   "fill_blank",
 ] as const;
 
-/** 6 thể loại câu hỏi mở rộng (Giai đoạn 2). */
+/** 5 thể loại câu hỏi mở rộng thực chiến. */
 export const EXTENDED_QUESTION_TYPES = [
   "matching",
   "ordering",
   "dropdown_cloze",
-  "short_answer",
   "flashcard",
   "numeric",
 ] as const;
 
-/** Đầy đủ 10 thể loại câu hỏi chuẩn v1.0. */
-export const ALL_QUESTION_TYPES = [...CORE_QUESTION_TYPES, ...EXTENDED_QUESTION_TYPES] as const;
+/** 5 thể loại câu hỏi sáng tạo mới (tương tác trực quan & chấm tự động). */
+export const CREATIVE_QUESTION_TYPES = [
+  "spot_the_error",
+  "bucket_sort",
+  "comparison_matrix",
+  "hotspot",
+  "parsons_blocks",
+] as const;
+
+/** Đầy đủ 14 thể loại câu hỏi chuẩn v1.0. */
+export const ALL_QUESTION_TYPES = [
+  ...CORE_QUESTION_TYPES,
+  ...EXTENDED_QUESTION_TYPES,
+  ...CREATIVE_QUESTION_TYPES,
+] as const;
 
 export type CoreQuestionType = (typeof CORE_QUESTION_TYPES)[number];
 export type ExtendedQuestionType = (typeof EXTENDED_QUESTION_TYPES)[number];
+export type CreativeQuestionType = (typeof CREATIVE_QUESTION_TYPES)[number];
 export type QuestionTypeCode = (typeof ALL_QUESTION_TYPES)[number];
 
 const nonEmptyText = (field: string) =>
@@ -213,26 +226,6 @@ export const dropdownClozeSchema = z
     });
   });
 
-export const shortAnswerSchema = z
-  .object({
-    ...baseQuestionShape,
-    type: z.literal("short_answer"),
-    sampleAnswer: nonEmptyText("sampleAnswer"),
-    requiredKeywords: z.array(nonEmptyText("requiredKeywords[]")).optional(),
-    gradingMode: z.enum(["keyword", "self_grade"], {
-      error: '"gradingMode" chỉ nhận "keyword" | "self_grade"',
-    }),
-  })
-  .superRefine((q, ctx) => {
-    if (q.gradingMode === "keyword" && (!q.requiredKeywords || q.requiredKeywords.length === 0)) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["requiredKeywords"],
-        message: 'Chế độ "keyword" bắt buộc có ít nhất 1 từ khóa trong "requiredKeywords"',
-      });
-    }
-  });
-
 export const flashcardSchema = z.object({
   ...baseQuestionShape,
   type: z.literal("flashcard"),
@@ -250,6 +243,157 @@ export const numericSchema = z.object({
   unit: z.string().optional(),
 });
 
+// --- 5 THỂ LOẠI SÁNG TẠO MỚI ---
+
+export const spotErrorSegmentSchema = z.object({
+  id: nonEmptyText("segments[].id"),
+  text: nonEmptyText("segments[].text"),
+});
+
+export const spotTheErrorSchema = z
+  .object({
+    ...baseQuestionShape,
+    type: z.literal("spot_the_error"),
+    segments: z
+      .array(spotErrorSegmentSchema, { error: '"segments" phải là mảng { id, text }' })
+      .min(2, { error: '"segments" cần ít nhất 2 đoạn hoặc dòng' }),
+    layout: z.enum(["lines", "inline"]).optional(),
+    errorIds: z
+      .array(z.string(), { error: '"errorIds" phải là mảng segment id' })
+      .min(1, { error: '"errorIds" cần ít nhất 1 đoạn lỗi' }),
+    correction: z.string().optional(),
+  })
+  .superRefine((q, ctx) => {
+    if (!hasUniqueIds(q.segments)) {
+      ctx.addIssue({ code: "custom", path: ["segments"], message: "Các segment id bị trùng nhau" });
+    }
+    const segIds = new Set(q.segments.map((s) => s.id));
+    const unknown = q.errorIds.filter((eid) => !segIds.has(eid));
+    if (unknown.length > 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["errorIds"],
+        message: `"errorIds" chứa id không tồn tại: ${unknown.join(", ")}`,
+      });
+    }
+  });
+
+export const bucketDefinitionSchema = z.object({
+  id: nonEmptyText("buckets[].id"),
+  label: nonEmptyText("buckets[].label"),
+});
+
+export const bucketItemSchema = z.object({
+  id: nonEmptyText("items[].id"),
+  text: nonEmptyText("items[].text"),
+  bucketId: nonEmptyText("items[].bucketId"),
+});
+
+export const bucketSortSchema = z
+  .object({
+    ...baseQuestionShape,
+    type: z.literal("bucket_sort"),
+    buckets: z
+      .array(bucketDefinitionSchema, { error: '"buckets" phải là mảng { id, label }' })
+      .min(2, { error: '"buckets" cần ít nhất 2 nhóm phân loại' }),
+    items: z
+      .array(bucketItemSchema, { error: '"items" phải là mảng { id, text, bucketId }' })
+      .min(2, { error: '"items" cần ít nhất 2 thẻ cần phân loại' }),
+  })
+  .superRefine((q, ctx) => {
+    if (!hasUniqueIds(q.buckets)) {
+      ctx.addIssue({ code: "custom", path: ["buckets"], message: "Các bucket id bị trùng nhau" });
+    }
+    if (!hasUniqueIds(q.items)) {
+      ctx.addIssue({ code: "custom", path: ["items"], message: "Các item id bị trùng nhau" });
+    }
+    const bucketIds = new Set(q.buckets.map((b) => b.id));
+    q.items.forEach((item, i) => {
+      if (!bucketIds.has(item.bucketId)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["items", i, "bucketId"],
+          message: `bucketId "${item.bucketId}" không tồn tại trong danh sách buckets`,
+        });
+      }
+    });
+  });
+
+export const matrixAxisSchema = z.object({
+  id: nonEmptyText("id"),
+  label: nonEmptyText("label"),
+});
+
+export const comparisonMatrixSchema = z
+  .object({
+    ...baseQuestionShape,
+    type: z.literal("comparison_matrix"),
+    rows: z
+      .array(matrixAxisSchema, { error: '"rows" phải là mảng { id, label }' })
+      .min(2, { error: '"rows" cần ít nhất 2 hàng' }),
+    columns: z
+      .array(matrixAxisSchema, { error: '"columns" phải là mảng { id, label }' })
+      .min(2, { error: '"columns" cần ít nhất 2 cột' }),
+    correctCells: z
+      .array(z.string(), { error: '"correctCells" phải là mảng chuỗi dạng "rowId::colId"' })
+      .min(1, { error: '"correctCells" cần ít nhất 1 ô đúng' }),
+  })
+  .superRefine((q, ctx) => {
+    if (!hasUniqueIds(q.rows)) {
+      ctx.addIssue({ code: "custom", path: ["rows"], message: "Các row id bị trùng nhau" });
+    }
+    if (!hasUniqueIds(q.columns)) {
+      ctx.addIssue({ code: "custom", path: ["columns"], message: "Các column id bị trùng nhau" });
+    }
+    const rowIds = new Set(q.rows.map((r) => r.id));
+    const colIds = new Set(q.columns.map((c) => c.id));
+    q.correctCells.forEach((cell, i) => {
+      const parts = cell.split("::");
+      if (parts.length !== 2 || !rowIds.has(parts[0]) || !colIds.has(parts[1])) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["correctCells", i],
+          message: `Ô "${cell}" không khớp dạng "rowId::colId" hợp lệ`,
+        });
+      }
+    });
+  });
+
+export const hotspotTargetSchema = z.object({
+  id: nonEmptyText("targets[].id"),
+  label: nonEmptyText("targets[].label"),
+  x: z.number({ error: '"targets[].x" phải là số' }).min(0).max(100),
+  y: z.number({ error: '"targets[].y" phải là số' }).min(0).max(100),
+  radius: z.number({ error: '"targets[].radius" phải là số' }).min(1).max(50),
+});
+
+export const hotspotSchema = z
+  .object({
+    ...baseQuestionShape,
+    type: z.literal("hotspot"),
+    imageUrl: nonEmptyText("imageUrl"),
+    imageAlt: z.string().optional(),
+    targets: z
+      .array(hotspotTargetSchema, { error: '"targets" phải là mảng vùng đích' })
+      .min(1, { error: '"targets" cần ít nhất 1 vùng đích' }),
+  })
+  .superRefine((q, ctx) => {
+    if (!hasUniqueIds(q.targets)) {
+      ctx.addIssue({ code: "custom", path: ["targets"], message: "Các target id bị trùng nhau" });
+    }
+  });
+
+export const parsonsBlocksSchema = z.object({
+  ...baseQuestionShape,
+  type: z.literal("parsons_blocks"),
+  solution: z
+    .array(nonEmptyText("solution[]"), { error: '"solution" phải là mảng chuỗi các khối đúng thứ tự' })
+    .min(2, { error: '"solution" cần ít nhất 2 khối' }),
+  distractors: z
+    .array(nonEmptyText("distractors[]"), { error: '"distractors" phải là mảng mảnh nhiễu' })
+    .min(1, { error: '"distractors" cần ít nhất 1 mảnh nhiễu' }),
+});
+
 export type ChoiceOption = z.infer<typeof choiceOptionSchema>;
 export type SingleChoiceQuestion = z.infer<typeof singleChoiceSchema>;
 export type MultiChoiceQuestion = z.infer<typeof multiChoiceSchema>;
@@ -258,14 +402,19 @@ export type FillBlankQuestion = z.infer<typeof fillBlankSchema>;
 export type MatchingQuestion = z.infer<typeof matchingSchema>;
 export type OrderingQuestion = z.infer<typeof orderingSchema>;
 export type DropdownClozeQuestion = z.infer<typeof dropdownClozeSchema>;
-export type ShortAnswerQuestion = z.infer<typeof shortAnswerSchema>;
 export type FlashcardQuestion = z.infer<typeof flashcardSchema>;
 export type NumericQuestion = z.infer<typeof numericSchema>;
+export type SpotTheErrorQuestion = z.infer<typeof spotTheErrorSchema>;
+export type BucketSortQuestion = z.infer<typeof bucketSortSchema>;
+export type ComparisonMatrixQuestion = z.infer<typeof comparisonMatrixSchema>;
+export type HotspotTarget = z.infer<typeof hotspotTargetSchema>;
+export type HotspotQuestion = z.infer<typeof hotspotSchema>;
+export type ParsonsBlocksQuestion = z.infer<typeof parsonsBlocksSchema>;
 
 export const FLASHCARD_RATINGS = ["forgot", "hard", "good", "easy"] as const;
 export type FlashcardRating = (typeof FLASHCARD_RATINGS)[number];
 
-/** Union đầy đủ 10 thể loại câu hỏi chuẩn v1.0. */
+/** Union đầy đủ 14 thể loại câu hỏi thực chiến chuẩn v1.0. */
 export type Question =
   | SingleChoiceQuestion
   | MultiChoiceQuestion
@@ -274,9 +423,13 @@ export type Question =
   | MatchingQuestion
   | OrderingQuestion
   | DropdownClozeQuestion
-  | ShortAnswerQuestion
   | FlashcardQuestion
-  | NumericQuestion;
+  | NumericQuestion
+  | SpotTheErrorQuestion
+  | BucketSortQuestion
+  | ComparisonMatrixQuestion
+  | HotspotQuestion
+  | ParsonsBlocksQuestion;
 
 /** Các trường chung tối thiểu của một câu hỏi bất kỳ. */
 export interface BaseQuestion {

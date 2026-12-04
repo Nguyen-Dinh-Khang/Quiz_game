@@ -1,7 +1,7 @@
 /**
  * TÊN FILE: sample-deck.test.ts
  * CÔNG DỤNG: Đảm bảo bộ đề JSON mẫu (sample-deck.json) luôn vượt qua Zod Validator v1.0
- *            và bao phủ đầy đủ cả 10 thể loại câu hỏi chuẩn.
+ *            và bao phủ đầy đủ cả 14 thể loại câu hỏi thực chiến.
  * PHẠM VI DÙNG: Kiểm thử dữ liệu mẫu (src/data/sample-deck.json).
  */
 import { describe, expect, it } from "vitest";
@@ -15,7 +15,7 @@ describe("sample-deck.json", () => {
     expect(result.ok).toBe(true);
   });
 
-  it("chứa đủ cả 10 thể loại câu hỏi chuẩn v1.0", () => {
+  it("chứa đủ cả 14 thể loại câu hỏi thực chiến v1.0", () => {
     const result = validateDeckJson(sampleDeck);
     expect(result.ok).toBe(true);
     if (result.ok) {
