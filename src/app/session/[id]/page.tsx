@@ -15,8 +15,10 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  ChevronDown,
   Flag,
   Keyboard,
+  LayoutGrid,
   Lightbulb,
   Send,
   StickyNote,
@@ -50,6 +52,8 @@ function StudySessionView() {
   const sessionId = typeof params.id === "string" ? params.id : "";
 
   const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
+  const [confirmExitOpen, setConfirmExitOpen] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const { shortcuts } = useShortcuts();
   const [hudState, setHudState] = useState<{ open: boolean; x: number; y: number }>({
@@ -172,6 +176,7 @@ function StudySessionView() {
   }
 
   const isExam = session.mode === "exam";
+  const showHintBtn = !isExam && Boolean(currentQuestion.hint);
   const radialActions: RadialHudAction[] = [
     { id: "flag", label: currentRecord.isFlagged ? "Bỏ cờ" : "Cắm cờ", onTrigger: toggleFlag },
     { id: "hint", label: "Gợi ý", onTrigger: () => !isExam && currentQuestion.hint && setShowHint((p) => !p) },
@@ -199,7 +204,69 @@ function StudySessionView() {
 
       {/* Thanh tiêu đề khóa cứng phía trên */}
       <div className="shrink-0 overflow-hidden rounded-2xl border border-border bg-card">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+        {/* Header Mobile 2 hàng gọn gàng (< 640px) */}
+        <div className="px-3 py-2.5 sm:hidden">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <button
+                type="button"
+                aria-label="Tạm rời phiên học"
+                onClick={() => setConfirmExitOpen(true)}
+                className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-border bg-card text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                aria-label="Mở bản đồ câu hỏi"
+                onClick={() => setMapOpen(true)}
+                className="inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-border bg-muted/50 px-2.5 py-1.5 font-mono text-xs font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <span>
+                  {currentIndex + 1}/{orderedQuestions.length}
+                </span>
+                <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+              </button>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-1.5">
+              <SessionTimer
+                compact
+                startedAt={session.startedAt}
+                timeLimitSec={isExam ? deck.defaultTimeLimitSec : null}
+                onTimeUp={isExam ? () => void handleFinalize() : undefined}
+              />
+              <Button
+                variant="accent"
+                size="sm"
+                className="shrink-0 whitespace-nowrap max-sm:px-2.5 max-sm:text-xs"
+                onClick={() => setConfirmSubmitOpen(true)}
+              >
+                <Send className="h-3.5 w-3.5 shrink-0" />
+                Nộp bài
+              </Button>
+            </div>
+          </div>
+
+          <div className="mt-2 flex items-center justify-between gap-2 border-t border-border/60 pt-2">
+            <h1 className="min-w-0 flex-1 truncate font-heading text-sm font-bold text-foreground">
+              {deck.title}
+            </h1>
+            <Badge
+              tone={isExam || session.mode === "mistake_blitz" ? "accent" : "primary"}
+              className="shrink-0 whitespace-nowrap"
+            >
+              {session.mode === "exam"
+                ? "Thi thử"
+                : session.mode === "mistake_blitz"
+                  ? "Ôn câu sai"
+                  : "Luyện tập"}
+            </Badge>
+          </div>
+        </div>
+
+        {/* Header Desktop / Tablet (>= 640px) giữ nguyên 100% */}
+        <div className="hidden flex-wrap items-center justify-between gap-3 px-4 py-3 sm:flex">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone={isExam || session.mode === "mistake_blitz" ? "accent" : "primary"}>
@@ -219,6 +286,19 @@ function StudySessionView() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex lg:hidden">
+              <Button
+                variant="secondary"
+                size="sm"
+                aria-label="Mở bản đồ câu hỏi"
+                onClick={() => setMapOpen(true)}
+              >
+                <LayoutGrid className="h-4 w-4" />
+                <span className="font-mono text-xs">
+                  {currentIndex + 1}/{orderedQuestions.length}
+                </span>
+              </Button>
+            </span>
             <SessionTimer
               startedAt={session.startedAt}
               timeLimitSec={isExam ? deck.defaultTimeLimitSec : null}
@@ -229,7 +309,6 @@ function StudySessionView() {
               size="sm"
               aria-label="Xem bảng phím tắt"
               onClick={() => setShortcutsOpen(true)}
-              className="hidden sm:inline-flex"
             >
               <Keyboard className="h-4 w-4" />
               <span className="font-mono text-xs">?</span>
@@ -254,7 +333,7 @@ function StudySessionView() {
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
         {/* Cột trái: Khung câu hỏi khóa cứng (Header cố định + Body cuộn độc lập + Footer cố định) */}
         <Card
-          className="flex min-h-[460px] flex-col overflow-hidden p-0 lg:h-full lg:min-h-0"
+          className="flex flex-col overflow-hidden p-0 lg:h-full lg:min-h-0"
           onContextMenu={(e) => {
             if (window.innerWidth >= 1024) {
               e.preventDefault();
@@ -263,51 +342,74 @@ function StudySessionView() {
           }}
         >
           {/* Card Header cố định */}
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-5 py-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge tone="neutral">{getQuestionTypeLabel(currentQuestion.type)}</Badge>
+          <div className="flex shrink-0 flex-col gap-2 border-b border-border bg-card px-3.5 py-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-5 sm:py-3">
+            <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:gap-2 sm:overflow-visible sm:pb-0">
+              <Badge tone="neutral" className="shrink-0 whitespace-nowrap">
+                {getQuestionTypeLabel(currentQuestion.type)}
+              </Badge>
               {currentQuestion.difficulty && (
-                <Badge tone="neutral">Độ khó: {currentQuestion.difficulty}</Badge>
+                <Badge tone="neutral" className="shrink-0 whitespace-nowrap">
+                  Độ khó: {currentQuestion.difficulty}
+                </Badge>
               )}
               {(currentQuestion.tags ?? []).slice(0, 3).map((tag) => (
-                <Badge key={tag} tone="primary">
+                <Badge key={tag} tone="primary" className="shrink-0 whitespace-nowrap">
                   #{tag}
                 </Badge>
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
-              {!isExam && currentQuestion.hint && (
+            <div
+              className={`grid w-full gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center ${
+                showHintBtn ? "grid-cols-3" : "grid-cols-2"
+              }`}
+            >
+              {showHintBtn && (
                 <Button
                   variant={showHint ? "accent" : "ghost"}
                   size="sm"
+                  className="w-full whitespace-nowrap max-sm:px-2 max-sm:text-xs sm:w-auto"
                   onClick={() => setShowHint((prev) => !prev)}
                 >
-                  <Lightbulb className="h-4 w-4" />
-                  Gợi ý (H)
+                  <Lightbulb className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+                  <span>
+                    Gợi ý<span className="hidden sm:inline"> (H)</span>
+                  </span>
                 </Button>
               )}
               <Button
                 variant={showNote ? "primary" : "ghost"}
                 size="sm"
+                className="w-full whitespace-nowrap max-sm:px-2 max-sm:text-xs sm:w-auto"
                 onClick={() => setShowNote((prev) => !prev)}
               >
-                <StickyNote className="h-4 w-4" />
-                Ghi chú (N)
+                <StickyNote className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+                <span>
+                  Ghi chú<span className="hidden sm:inline"> (N)</span>
+                </span>
               </Button>
               <Button
                 variant={currentRecord.isFlagged ? "accent" : "ghost"}
                 size="sm"
+                className="w-full whitespace-nowrap max-sm:px-2 max-sm:text-xs sm:w-auto"
                 onClick={toggleFlag}
               >
-                <Flag className="h-4 w-4" />
-                {currentRecord.isFlagged ? "Đã cắm cờ" : "Cắm cờ (F)"}
+                <Flag className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+                <span>
+                  {currentRecord.isFlagged ? (
+                    "Đã cắm cờ"
+                  ) : (
+                    <>
+                      Cắm cờ<span className="hidden sm:inline"> (F)</span>
+                    </>
+                  )}
+                </span>
               </Button>
             </div>
           </div>
 
           {/* Card Body cuộn độc lập bên trong — Header và Footer không bao giờ nhảy */}
-          <div ref={bodyScrollRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-5">
+          <div ref={bodyScrollRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3.5 py-4 sm:px-5 sm:py-5">
             {showHint && currentQuestion.hint && (
               <div className="rounded-xl border border-accent/40 bg-accent/10 p-3.5 text-sm text-foreground">
                 <span className="font-semibold text-accent">Gợi ý: </span>
@@ -361,14 +463,14 @@ function StudySessionView() {
           </div>
 
           {/* Card Footer khóa cứng dưới cùng — vị trí nút luôn cố định 100% */}
-          <div className="flex shrink-0 flex-col gap-3 border-t border-border bg-card px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex shrink-0 flex-col gap-3 border-t border-border bg-card px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-3.5">
             <ConfidenceMeter
               value={currentRecord.confidence}
               onChange={setConfidence}
               disabled={isPracticeChecked}
             />
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="hidden flex-wrap items-center gap-2 sm:flex">
               <Button
                 variant="secondary"
                 size="sm"
@@ -410,8 +512,8 @@ function StudySessionView() {
           </div>
         </Card>
 
-        {/* Cột phải: Bản đồ câu hỏi khóa chiều cao + cuộn bên trong */}
-        <Card className="flex flex-col overflow-hidden p-4 lg:h-full lg:min-h-0">
+        {/* Cột phải: Bản đồ câu hỏi khóa chiều cao + cuộn bên trong (Desktop) */}
+        <Card className="hidden flex-col overflow-hidden p-4 lg:flex lg:h-full lg:min-h-0">
           <div className="min-h-0 flex-1 overflow-y-auto px-1 py-0.5">
             <QuestionMap
               questions={orderedQuestions}
@@ -442,6 +544,141 @@ function StudySessionView() {
           </div>
         </Card>
       </div>
+
+      {/* Thanh điều hướng cố định đáy màn hình trên Mobile (vùng ngón tay cái) */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 px-3 py-2.5 backdrop-blur-sm sm:hidden">
+        <div className="mx-auto flex max-w-6xl items-center gap-2">
+          <Button
+            variant="secondary"
+            size="md"
+            aria-label="Câu trước"
+            disabled={currentIndex === 0}
+            onClick={() => goToIndex(currentIndex - 1)}
+            className="min-w-12 shrink-0 max-sm:px-3"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+
+          {!isExam && !isPracticeChecked ? (
+            <Button
+              variant="primary"
+              size="md"
+              sakuga="none"
+              disabled={!hasInput}
+              onClick={handleCheckClick}
+              className="flex-1 whitespace-nowrap"
+            >
+              Kiểm tra
+            </Button>
+          ) : currentIndex < orderedQuestions.length - 1 ? (
+            <Button
+              variant="primary"
+              size="md"
+              onClick={() => goToIndex(currentIndex + 1)}
+              className="flex-1 whitespace-nowrap"
+            >
+              Câu tiếp
+              <ArrowRight className="h-4 w-4" />
+            </Button>
+          ) : (
+            <Button
+              variant="accent"
+              size="md"
+              onClick={() => setConfirmSubmitOpen(true)}
+              className="flex-1 whitespace-nowrap"
+            >
+              <Send className="h-4 w-4" />
+              Hoàn thành
+            </Button>
+          )}
+
+          {!isExam && !isPracticeChecked &&
+            (currentIndex < orderedQuestions.length - 1 ? (
+              <Button
+                variant="secondary"
+                size="md"
+                aria-label="Bỏ qua sang câu tiếp"
+                onClick={() => goToIndex(currentIndex + 1)}
+                className="min-w-12 shrink-0 max-sm:px-3"
+              >
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            ) : (
+              <Button
+                variant="secondary"
+                size="md"
+                aria-label="Mở bản đồ câu hỏi"
+                onClick={() => setMapOpen(true)}
+                className="min-w-12 shrink-0 max-sm:px-3"
+              >
+                <LayoutGrid className="h-4 w-4" />
+              </Button>
+            ))}
+        </div>
+      </div>
+
+      {/* Modal Bản đồ câu hỏi cho Mobile / Tablet */}
+      <Modal
+        open={mapOpen}
+        title={`Bản đồ câu hỏi (${answeredTotal}/${orderedQuestions.length} đã làm)`}
+        onClose={() => setMapOpen(false)}
+      >
+        <div className="space-y-4">
+          <QuestionMap
+            questions={orderedQuestions}
+            answers={session.answers}
+            currentIndex={currentIndex}
+            mode={session.mode}
+            onSelect={(idx) => {
+              goToIndex(idx);
+              setMapOpen(false);
+            }}
+          />
+          <div className="flex items-center justify-between gap-3 border-t border-border pt-3 text-xs text-muted-foreground">
+            <span>
+              Đã trả lời{" "}
+              <strong className="font-mono text-foreground">
+                {answeredTotal}/{orderedQuestions.length}
+              </strong>{" "}
+              câu
+            </span>
+            <Button
+              variant="accent"
+              size="sm"
+              onClick={() => {
+                setMapOpen(false);
+                setConfirmSubmitOpen(true);
+              }}
+            >
+              <Send className="h-3.5 w-3.5" />
+              Nộp bài
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Modal xác nhận tạm rời phiên học */}
+      <Modal open={confirmExitOpen} title="Tạm rời phiên làm bài?" onClose={() => setConfirmExitOpen(false)}>
+        <div className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            Tiến độ bài làm của bạn đã được lưu tự động trên máy. Bạn có thể quay lại làm tiếp bất cứ lúc nào từ Trang Chủ hoặc Thư viện.
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setConfirmExitOpen(false)}>
+              Làm tiếp
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                setConfirmExitOpen(false);
+                router.push("/library");
+              }}
+            >
+              Về Thư viện
+            </Button>
+          </div>
+        </div>
+      </Modal>
 
       {/* Modal xác nhận nộp bài */}
       <Modal open={confirmSubmitOpen} title="Xác nhận nộp bài?" onClose={() => setConfirmSubmitOpen(false)}>

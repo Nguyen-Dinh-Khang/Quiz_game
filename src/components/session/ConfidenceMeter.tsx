@@ -21,9 +21,13 @@ const LEVELS: { value: Exclude<Confidence, null>; label: string; activeClass: st
 
 export function ConfidenceMeter({ value, onChange, disabled = false }: ConfidenceMeterProps) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
       <span className="text-xs font-medium text-muted-foreground">Độ tự tin:</span>
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Đánh giá độ tự tin">
+      <div
+        className="grid w-full grid-cols-3 gap-1.5 sm:flex sm:w-auto sm:flex-wrap"
+        role="group"
+        aria-label="Đánh giá độ tự tin"
+      >
         {LEVELS.map((level) => {
           const active = value === level.value;
           return (
@@ -33,7 +37,7 @@ export function ConfidenceMeter({ value, onChange, disabled = false }: Confidenc
               disabled={disabled}
               aria-pressed={active}
               onClick={() => onChange(active ? null : level.value)}
-              className={`min-h-10 cursor-pointer rounded-lg border px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-default disabled:opacity-60 ${
+              className={`min-h-10 cursor-pointer whitespace-nowrap rounded-lg border px-2 py-1 text-center text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-default disabled:opacity-60 sm:px-3 ${
                 active ? level.activeClass : "border-border bg-card text-muted-foreground hover:bg-muted"
               }`}
             >

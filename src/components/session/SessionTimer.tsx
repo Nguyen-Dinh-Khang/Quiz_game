@@ -14,6 +14,7 @@ export interface SessionTimerProps {
   /** Giới hạn thời gian (giây) cho chế độ Exam; null nếu không giới hạn. */
   timeLimitSec: number | null;
   paused?: boolean;
+  compact?: boolean;
   onTimeUp?: () => void;
 }
 
@@ -27,7 +28,13 @@ export function formatDuration(totalSec: number): string {
   return hrs > 0 ? `${pad(hrs)}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
 }
 
-export function SessionTimer({ startedAt, timeLimitSec, paused = false, onTimeUp }: SessionTimerProps) {
+export function SessionTimer({
+  startedAt,
+  timeLimitSec,
+  paused = false,
+  compact = false,
+  onTimeUp,
+}: SessionTimerProps) {
   const [elapsedSec, setElapsedSec] = useState(0);
   const firedRef = useRef(false);
 
@@ -52,13 +59,15 @@ export function SessionTimer({ startedAt, timeLimitSec, paused = false, onTimeUp
 
   return (
     <div
-      className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 font-mono text-sm font-semibold ${
+      className={`inline-flex shrink-0 items-center rounded-xl border font-mono font-semibold ${
+        compact ? "min-h-10 gap-1.5 px-2.5 py-1.5 text-xs" : "gap-2 px-3 py-1.5 text-sm"
+      } ${
         isUrgent
           ? "border-destructive bg-destructive/10 text-destructive"
           : "border-border bg-card text-foreground"
       }`}
     >
-      <Clock className="h-4 w-4" />
+      <Clock className={compact ? "h-3.5 w-3.5 shrink-0" : "h-4 w-4"} />
       <span>{remaining !== null ? formatDuration(remaining) : formatDuration(elapsedSec)}</span>
     </div>
   );
