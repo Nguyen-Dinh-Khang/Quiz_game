@@ -103,6 +103,7 @@ export function Sidebar() {
   }, [nudgeWheel]);
 
   function handleNavigate(href: string, e: MouseEvent<SVGGElement>) {
+    e.currentTarget.blur();
     fireSakuga("confirm", { x: e.clientX, y: e.clientY, word: "GOGO!" });
     setWheelOffset(0);
     router.push(href);
@@ -172,7 +173,6 @@ export function Sidebar() {
                 tabIndex={isVisible ? 0 : -1}
                 aria-label={item.label}
                 aria-current={isActive ? "page" : undefined}
-                aria-hidden={!isVisible}
                 className="cursor-pointer outline-none"
                 style={{
                   transform: `rotate(${angle}deg)`,
@@ -187,6 +187,7 @@ export function Sidebar() {
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
+                    e.currentTarget.blur();
                     setWheelOffset(0);
                     router.push(item.href);
                   }

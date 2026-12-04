@@ -36,7 +36,10 @@ const deckSchema = new Schema<MongoSyncDoc>(
 );
 deckSchema.index({ userId: 1, updatedAt: -1 });
 deckSchema.index({ userId: 1, id: 1 }, { unique: true });
-deckSchema.index({ shareCode: 1 }, { sparse: true, unique: true });
+deckSchema.index(
+  { shareCode: 1 },
+  { unique: true, partialFilterExpression: { shareCode: { $type: "string" } } },
+);
 
 const studySessionSchema = new Schema<MongoSyncDoc>(
   {

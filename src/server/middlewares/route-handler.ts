@@ -45,6 +45,7 @@ export function handleApiError(err: unknown) {
       { status: 400 },
     );
   }
+  console.error("[API_ERROR]", err);
   return NextResponse.json(
     { success: false, message: "Lỗi máy chủ nội bộ.", data: { errorCode: "INTERNAL_ERROR" } },
     { status: 500 },

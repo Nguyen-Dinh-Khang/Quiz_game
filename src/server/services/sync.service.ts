@@ -121,6 +121,32 @@ export class MongooseSyncStore implements SyncStoreAdapter {
   }
 }
 
+let shareCodeIndexChecked = false;
+
+/**
+ * Kiểm tra và nâng cấp index `shareCode_1` từ `sparse: true` sang `partialFilterExpression`
+ * (chỉ kiểm tra duy nhất khi `shareCode` là chuỗi) để không báo lỗi trùng khóa với `shareCode: null`.
+ */
+async function ensureShareCodePartialIndex(): Promise<void> {
+  if (shareCodeIndexChecked) return;
+  try {
+    const indexes = await DeckModel.collection.indexes();
+    const legacyShareIndex = indexes.find(
+      (idx) => idx.name === "shareCode_1" && !idx.partialFilterExpression,
+    );
+    if (legacyShareIndex) {
+      await DeckModel.collection.dropIndex("shareCode_1");
+      await DeckModel.collection.createIndex(
+        { shareCode: 1 },
+        { unique: true, partialFilterExpression: { shareCode: { $type: "string" } } },
+      );
+    }
+    shareCodeIndexChecked = true;
+  } catch {
+    // Bỏ qua nếu collection `decks` chưa tồn tại lần đầu (Mongoose sẽ tự tạo index mới khi ghi)
+  }
+}
+
 /** Chạy Delta Sync trên MongoDB Atlas thực tế. */
 export async function runCloudDeltaSync(
   userId: string,
@@ -130,5 +156,6 @@ export async function runCloudDeltaSync(
   if (!conn) {
     throw new AppError(503, "CLOUD_NOT_CONFIGURED", "Máy chủ chưa cấu hình MONGODB_URI (đang chạy Local-only).");
   }
+  await ensureShareCodePartialIndex();
   return processDeltaSync(userId, payload, new MongooseSyncStore());
 }

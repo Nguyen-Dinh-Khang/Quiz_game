@@ -357,7 +357,7 @@ export function SakugaCanvas() {
         return;
       }
 
-      const dt = lastMs ? Math.min(0.05, (nowMs - lastMs) / 1000) : 0.016;
+      const dt = lastMs ? Math.max(0, Math.min(0.05, (nowMs - lastMs) / 1000)) : 0.016;
       lastMs = nowMs;
       const { w, h } = syncSize(canvas, ctx);
       ctx.clearRect(0, 0, w, h);
@@ -398,11 +398,13 @@ export function SakugaCanvas() {
         const p = rg.life / rg.maxLife;
         const r = rg.r0 + (rg.rMax - rg.r0) * (1 - (1 - p) ** 3);
         const lw = Math.max(0.6, rg.strokeW * (1 - p));
-        ctx.beginPath();
-        ctx.arc(rg.x, rg.y, r, 0, Math.PI * 2);
-        ctx.strokeStyle = rg.color;
-        ctx.lineWidth = lw;
-        ctx.stroke();
+        if (r > 0) {
+          ctx.beginPath();
+          ctx.arc(rg.x, rg.y, r, 0, Math.PI * 2);
+          ctx.strokeStyle = rg.color;
+          ctx.lineWidth = lw;
+          ctx.stroke();
+        }
       }
 
       // 3. Speed Ticks
